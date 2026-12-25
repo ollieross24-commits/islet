@@ -28,13 +28,13 @@ struct SettingsView: View {
             }
             Section("Updates") {
                 Toggle(isOn: $settings.autoUpdate) {
-                    Text("Update automatically")
-                    Text("Restarts Islet for a moment when the notch is closed. Clipboard history is cleared.")
+                    Text("Install updates automatically")
+                    Text("Restarts Islet for a moment when the notch is not in use, which clears the clipboard history. When off, you choose when.")
                 }
-                .onChange(of: settings.autoUpdate) { _, on in if on { updates.check() } }
+                .onChange(of: settings.autoUpdate) { _, on in if on { updates.installIfQuiet() } }
                 LabeledContent {
                     if case .ready = updates.status {
-                        Button("Restart now") { updates.install() }
+                        Button("Update now") { updates.install() }
                     } else {
                         Button("Check now") { updates.check() }
                             .disabled(updates.build == 0 || updates.status == .checking || updates.status == .downloading)
@@ -126,7 +126,7 @@ struct SettingsView: View {
         case .checking: return "Checking…"
         case .current: return "Up to date."
         case .downloading: return "Downloading a new version…"
-        case .ready(let build): return "Build \(build) is ready and installs when the notch is not in use."
+        case .ready(let build): return settings.autoUpdate ? "Build \(build) is ready and installs when the notch is not in use." : "Build \(build) is ready."
         case .notInApplications: return "Move Islet to the Applications folder and open it again to get updates."
         case .failed(let reason): return reason
         }

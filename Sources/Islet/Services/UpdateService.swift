@@ -62,23 +62,19 @@ final class UpdateService: ObservableObject {
             status = .notInApplications
             return
         }
-        let checks = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in onMain { self?.checkIfAllowed() } }
+        let checks = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in onMain { self?.check() } }
         checks.tolerance = 60
         let quiet = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in onMain { self?.installIfQuiet() } }
         quiet.tolerance = 5
         timers = [checks, quiet]
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             // Wi-Fi needs a moment after waking.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 15) { onMain { self?.checkIfAllowed() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 15) { onMain { self?.check() } }
         }
-        checkIfAllowed()
+        check()
     }
 
     // MARK: Checking
-
-    private func checkIfAllowed() {
-        if Services.shared.settings.autoUpdate { check() }
-    }
 
     func check() {
         guard build > 0, UpdateInstaller.canReplaceItself, !isWorking else { return }
@@ -125,7 +121,11 @@ final class UpdateService: ObservableObject {
         }.value
         prepared = (app, release.build)
         status = .ready(build: release.build)
-        installIfQuiet()
+        if Services.shared.settings.autoUpdate {
+            installIfQuiet()
+        } else {
+            Services.shared.notch.show(HUD(symbol: "arrow.down.circle.fill", title: "Islet update", value: nil, detail: "Ready"), for: 5)
+        }
     }
 
     private func request(_ url: URL, accept: String) -> URLRequest {
@@ -138,7 +138,7 @@ final class UpdateService: ObservableObject {
 
     // MARK: Installing
 
-    private func installIfQuiet() {
+    func installIfQuiet() {
         guard Services.shared.settings.autoUpdate, !isBusy() else { return }
         install()
     }

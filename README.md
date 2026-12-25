@@ -16,7 +16,7 @@ The app is signed only for local use, so the first time macOS blocks it: System 
 
 ## Updates
 
-A copy in the Applications folder checks the `preview` release at launch, after waking and every 10 minutes. It installs a newer build and restarts while the notch is closed and no timer or keep awake is running. If the new build doesn't start within 30 seconds, the old one comes back and that build is skipped.
+A copy in the Applications folder checks the `preview` release at launch, after waking and every 10 minutes. A newer build is downloaded and waits for a click on Update Islet now in the menu bar, or on Update now in Settings. With Install updates automatically on, it installs by itself while the notch is closed and no timer or keep awake is running. If the new build doesn't start within 30 seconds, the old one comes back and that build is skipped.
 
 - The build number is the workflow's run number. The release title must end in `build <number>`, because that is what the app compares. Local builds are number 0 and never update.
 - Checks are anonymous, so the repository has to be public.
