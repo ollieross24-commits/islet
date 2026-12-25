@@ -95,7 +95,7 @@ struct ToolsView: View {
             if let end = timer.endDate {
                 HStack {
                     Text(timerInterval: Date()...max(end, Date()), countsDown: true)
-                        .font(.islandFigure).foregroundStyle(.orange)
+                        .font(.islandFigure).foregroundStyle(Ink.timer)
                     Spacer(minLength: 8)
                     Button("Cancel") { timer.cancel() }.buttonStyle(PillStyle())
                 }
@@ -205,7 +205,7 @@ struct LoadRow: View {
             }
             Capsule().fill(Ink.track).frame(height: 4).overlay(alignment: .leading) {
                 GeometryReader { geometry in
-                    Capsule().fill(value > 0.85 ? Color.red : Ink.primary)
+                    Capsule().fill(value > 0.85 ? Ink.alert : Ink.primary)
                         .frame(width: max(4, geometry.size.width * min(1, value)))
                 }
             }

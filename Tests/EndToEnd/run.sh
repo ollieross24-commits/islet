@@ -38,6 +38,28 @@ notify com.apple.screenIsLocked; sleep 2; shot e2e-6-lock-card
 notify com.apple.screenIsUnlocked; sleep 1; shot e2e-7-unlocked
 echo "Player log:"; cat "$work/player.log"
 pgrep -x Islet || { echo "Islet is not running"; exit 1; }
+
+# Every look, over a colourful picture. "auto" also has to follow the Mac when it changes.
+look() { # name, style, mode
+    osascript -e 'tell application id "app.islet.notch" to quit'; sleep 1
+    defaults write app.islet.notch look "$2"; defaults write app.islet.notch mode "$3"
+    open dist/Islet.app; sleep 3
+    "$work/mouse" 512 10; sleep 1.5; shot "look-$1-open"
+    "$work/mouse" 500 600; sleep 1.2; shot "look-$1-closed"
+}
+dark_mac() { osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $1" || echo "could not switch the Mac's appearance"; }
+swift Tests/EndToEnd/wallpaper.swift "$work/wallpaper.png"; sleep 2
+echo "Reduce Transparency: $(defaults read com.apple.universalaccess reduceTransparency 2>&1 | tail -1)"
+look glass-light glass light
+notify com.apple.screenIsLocked; sleep 2; shot look-glass-light-lock; notify com.apple.screenIsUnlocked
+look glass-dark glass dark
+notify com.apple.screenIsLocked; sleep 2; shot look-glass-dark-lock; notify com.apple.screenIsUnlocked
+look solid-light solid light
+dark_mac false; look auto automatic system
+dark_mac true; sleep 2; shot look-auto-after-dark-closed
+"$work/mouse" 512 10; sleep 1.5; shot look-auto-after-dark-open; "$work/mouse" 500 600
+dark_mac false
+pgrep -x Islet || { echo "Islet is not running"; exit 1; }
 pkill -x Player; sleep 1
 osascript -e 'tell application id "app.islet.notch" to quit' || pkill -x Islet
 sleep 1; pgrep -fl mediaremote-adapter && { echo "helper left behind"; exit 1; }

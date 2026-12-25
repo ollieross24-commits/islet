@@ -17,9 +17,13 @@ enum Snapshots {
         }
     }
 
+    /// Draws the solid look. Liquid Glass is made by the window server, so only a real screenshot shows it.
     static func renderStates(to folder: URL) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let services = Services.shared, model = services.notch
+        let look = services.settings.look
+        services.settings.look = .solid
+        defer { services.settings.look = look }
         services.music.loadDemo(NowPlayingTrack(title: "Midnight Harbour", artist: "The Paper Lanterns", album: "Tides",
                                                 bundleID: "com.apple.Music", isPlaying: true, duration: 214, elapsed: 83),
                                 artwork: demoArtwork())

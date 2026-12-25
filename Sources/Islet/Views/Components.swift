@@ -1,10 +1,12 @@
 import SwiftUI
 import NotchCore
 
-/// The black shape: concave flares at the top edge, rounded corners at the bottom.
+/// The notch's shape: concave flares at the top edge, rounded corners at the bottom.
 struct NotchShape: Shape {
     var top: CGFloat
     var bottom: CGFloat
+    /// True when `rect` includes the flares, for effects that may not draw outside their frame.
+    var includesFlares = false
 
     var animatableData: AnimatablePair<CGFloat, CGFloat> {
         get { AnimatablePair(top, bottom) }
@@ -12,7 +14,8 @@ struct NotchShape: Shape {
     }
 
     /// `rect` is the body; the flares reach `top` points past it on both sides.
-    func path(in rect: CGRect) -> Path {
+    func path(in frame: CGRect) -> Path {
+        let rect = includesFlares ? frame.insetBy(dx: top, dy: 0) : frame
         let bottom = min(self.bottom, rect.height / 2, rect.width / 2)
         // Control points that approximate Apple's continuous corners better than a plain arc.
         let k: CGFloat = 0.34
@@ -96,7 +99,7 @@ struct Artwork: View {
                 Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
             } else {
                 ZStack {
-                    Color(white: 0.17)
+                    Ink.fill
                     Image(systemName: "music.note").font(.system(size: size * 0.42, weight: .medium)).foregroundStyle(Ink.muted)
                 }
             }

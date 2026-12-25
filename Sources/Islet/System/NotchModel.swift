@@ -19,7 +19,8 @@ struct HUD: Equatable {
     /// 0 to 1 draws a bar; nil shows `detail` instead.
     var value: Double?
     var detail = ""
-    var tint: Color = .white
+    /// `nil` is plain text colour.
+    var tint: Color?
 }
 
 @MainActor

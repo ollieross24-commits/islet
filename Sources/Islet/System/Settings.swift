@@ -1,6 +1,8 @@
 import SwiftUI
 
 final class Settings: ObservableObject {
+    @AppStorage("look") var look = Look.automatic
+    @AppStorage("mode") var mode = Mode.system
     @AppStorage("welcomed") var welcomed = false
     @AppStorage("idleWidth") var idleWidth = 190.0
     @AppStorage("openOnHover") var openOnHover = true

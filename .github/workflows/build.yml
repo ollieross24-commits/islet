@@ -17,7 +17,9 @@ jobs:
           app="$PWD/dist/Islet.app/Contents"
           /usr/bin/perl "$app/Resources/mediaremote-adapter.pl" "$app/Frameworks/MediaRemoteAdapter.framework" get
       - name: Render every state
-        run: dist/Islet.app/Contents/MacOS/Islet --snapshot dist/snapshots
+        run: |
+          dist/Islet.app/Contents/MacOS/Islet --snapshot dist/snapshots
+          dist/Islet.app/Contents/MacOS/Islet --snapshot dist/snapshots/light --light
       - name: Drive the real app
         run: Tests/EndToEnd/run.sh
       - run: ditto -c -k --keepParent dist/Islet.app dist/Islet.zip

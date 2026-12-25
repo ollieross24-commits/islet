@@ -179,7 +179,7 @@ final class TimerService: ObservableObject {
     private func finish() {
         endDate = nil
         NSSound(named: "Glass")?.play()
-        Services.shared.notch.show(HUD(symbol: "timer", title: "Timer", value: nil, detail: "Done", tint: .orange), for: 6)
+        Services.shared.notch.show(HUD(symbol: "timer", title: "Timer", value: nil, detail: "Done", tint: Ink.timer), for: 6)
     }
 }
 

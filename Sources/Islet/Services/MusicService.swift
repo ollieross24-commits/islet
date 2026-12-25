@@ -10,7 +10,8 @@ final class MusicService: ObservableObject {
     @Published private(set) var artwork: NSImage?
     /// The artwork blurred into a colour wash.
     @Published private(set) var backdrop: NSImage?
-    @Published private(set) var tint: NSColor = .white
+    /// The artwork's strongest colour, bright on dark and deep on light.
+    @Published private(set) var tint = NSColor.islandPlain
     let songChanged = PassthroughSubject<NowPlayingTrack, Never>()
 
     enum Command: String {
@@ -94,7 +95,7 @@ final class MusicService: ObservableObject {
                 .flatMap { NSImage(data: $0) }
             artwork = image
             backdrop = image?.colorWash
-            tint = image?.vividColor ?? .white
+            tint = image?.vividColor ?? .islandPlain
         }
         track = new
         if isNewSong, let new { songChanged.send(new) }
@@ -105,7 +106,7 @@ final class MusicService: ObservableObject {
         self.track = track
         self.artwork = artwork
         backdrop = artwork?.colorWash
-        tint = artwork?.vividColor ?? .white
+        tint = artwork?.vividColor ?? .islandPlain
     }
 
     func send(_ command: Command) {
@@ -155,6 +156,10 @@ final class MusicService: ObservableObject {
     }
 }
 
+extension NSColor {
+    static let islandPlain = island(dark: .white, light: NSColor(white: 0.09, alpha: 1))
+}
+
 extension NSImage {
     /// A small, heavily blurred copy. It is stretched back up where it is shown.
     var colorWash: NSImage? {
@@ -171,7 +176,7 @@ extension NSImage {
             .map { NSImage(cgImage: $0, size: NSSize(width: side, height: side)) }
     }
 
-    /// The most colourful part of the picture, brightened enough to read on black.
+    /// The most colourful part of the picture, brightened to read on black and darkened to read on white.
     var vividColor: NSColor? {
         let side = 16
         guard let source = cgImage(forProposedRect: nil, context: nil, hints: nil),
@@ -190,7 +195,8 @@ extension NSImage {
                 best = (score, color.hueComponent, color.saturationComponent, color.brightnessComponent)
             }
         }
-        guard let best, best.score > 0.12 else { return .white }
-        return NSColor(hue: best.hue, saturation: min(best.saturation, 0.72), brightness: max(best.brightness, 0.92), alpha: 1)
+        guard let best, best.score > 0.12 else { return .islandPlain }
+        return .island(dark: NSColor(hue: best.hue, saturation: min(best.saturation, 0.72), brightness: max(best.brightness, 0.92), alpha: 1),
+                       light: NSColor(hue: best.hue, saturation: max(best.saturation, 0.8), brightness: min(best.brightness, 0.58), alpha: 1))
     }
 }

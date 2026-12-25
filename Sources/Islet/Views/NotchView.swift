@@ -12,17 +12,16 @@ struct NotchView: View {
         let size = model.layout.size(state), radii = model.layout.radii(state)
         let shape = NotchShape(top: radii.top, bottom: radii.bottom)
 
-        ZStack(alignment: .top) {
-            shape.fill(.black)
-                .shadow(color: .black.opacity(state == .open ? 0.45 : 0), radius: 16, y: 6)
-            content(state)
-                .frame(width: size.width, height: size.height, alignment: .top)
-                .clipShape(shape)
-        }
-        .frame(width: size.width, height: size.height)
+        content(state)
+            .frame(width: size.width, height: size.height, alignment: .top)
+            .clipShape(shape)
+            .padding(.horizontal, radii.top)
+            .modifier(IslandSurface(NotchShape(top: radii.top, bottom: radii.bottom, includesFlares: true),
+                                    shadow: state == .open ? 0.45 : 0))
+            .padding(.horizontal, -radii.top)
         .overlay {
             if model.isDropTarget {
-                shape.stroke(.white.opacity(0.35), style: StrokeStyle(lineWidth: 2, dash: [6, 5])).padding(4)
+                shape.stroke(Ink.muted, style: StrokeStyle(lineWidth: 2, dash: [6, 5])).padding(4)
             }
         }
         .contentShape(Rectangle())
@@ -32,7 +31,6 @@ struct NotchView: View {
         }
         .offset(y: model.isHidden ? -size.height - 12 : 0)
         .frame(width: NotchLayout.canvas.width, height: NotchLayout.canvas.height, alignment: .top)
-        .environment(\.colorScheme, .dark)
     }
 
     @ViewBuilder
@@ -73,13 +71,13 @@ struct LiveView: View {
                 }
                 .frame(maxWidth: .infinity)
             } else {
-                Image(systemName: "timer").font(.islandLabel).foregroundStyle(.orange)
+                Image(systemName: "timer").font(.islandLabel).foregroundStyle(Ink.timer)
                 Spacer()
             }
             if let end = timer.endDate {
                 Text(timerInterval: Date()...max(end, Date()), countsDown: true)
                     .font(.islandCaption.weight(.medium).monospacedDigit())
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Ink.timer)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 44, alignment: .trailing)
             } else if let track = music.track {
@@ -125,14 +123,14 @@ struct HUDView: View {
         HStack(spacing: 12) {
             Image(systemName: hud.symbol)
                 .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(hud.tint)
+                .foregroundStyle(hud.tint ?? Ink.primary)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 28)
             if let value = hud.value {
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Ink.track)
-                        Capsule().fill(.white).frame(width: geometry.size.width * value)
+                        Capsule().fill(Ink.primary).frame(width: geometry.size.width * value)
                     }
                 }
                 .frame(height: 6)
@@ -145,7 +143,7 @@ struct HUDView: View {
                 Text(hud.title).font(.islandLabel).foregroundStyle(Ink.primary).lineLimit(1)
                 Spacer(minLength: 8)
                 Text(hud.detail).font(.islandLabel.monospacedDigit())
-                    .foregroundStyle(hud.tint == .white ? Ink.secondary : hud.tint)
+                    .foregroundStyle(hud.tint ?? Ink.secondary)
             }
         }
         .padding(.horizontal, 20)
@@ -197,7 +195,7 @@ struct OpenView: View {
                 }
                 if let percent = battery.percent {
                     HStack(spacing: 4) {
-                        Image(systemName: battery.symbol).foregroundStyle(battery.color == .white ? Ink.secondary : battery.color)
+                        Image(systemName: battery.symbol).foregroundStyle(battery.tint ?? Ink.secondary)
                         Text("\(percent)%")
                     }
                 }

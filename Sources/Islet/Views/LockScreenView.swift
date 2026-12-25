@@ -16,7 +16,7 @@ struct LockScreenView: View {
                     chip { Image(systemName: report.symbol); Text("\(report.temperature)°") }
                 }
                 if let percent = battery.percent {
-                    chip { Image(systemName: battery.symbol).foregroundStyle(battery.color); Text("\(percent)%") }
+                    chip { Image(systemName: battery.symbol).foregroundStyle(battery.tint ?? Ink.primary); Text("\(percent)%") }
                 }
             }
             if let track = music.track { player(track) }
@@ -26,7 +26,6 @@ struct LockScreenView: View {
         .scaleEffect(model.isVisible || Motion.isReduced ? 1 : 0.96, anchor: .bottom)
         .blur(radius: model.isVisible ? 0 : 12)
         .opacity(model.isVisible ? 1 : 0)
-        .environment(\.colorScheme, .dark)
     }
 
     private func player(_ track: NowPlayingTrack) -> some View {
@@ -47,18 +46,16 @@ struct LockScreenView: View {
         }
         .padding(16)
         .background {
-            ZStack {
-                Color.black.opacity(0.62)
-                // A soft wash of the album art, since the lock screen can't be blurred from here.
-                if let backdrop = music.backdrop {
-                    Image(nsImage: backdrop).resizable().interpolation(.high).opacity(0.4)
-                }
+            // A soft wash of the album art.
+            if let backdrop = music.backdrop {
+                Image(nsImage: backdrop).resizable().interpolation(.high).opacity(0.3)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(.white.opacity(0.16), lineWidth: 1))
-        .shadow(color: .black.opacity(0.3), radius: 14, y: 6)
+        .clipShape(card)
+        .modifier(IslandSurface(card, solid: Ink.surface.opacity(0.72), shadow: 0.3))
     }
+
+    private var card: RoundedRectangle { RoundedRectangle(cornerRadius: 28, style: .continuous) }
 
     private func chip<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 6, content: content)
@@ -66,7 +63,6 @@ struct LockScreenView: View {
             .foregroundStyle(Ink.primary)
             .padding(.horizontal, 12)
             .frame(height: 28)
-            .background(Capsule().fill(.black.opacity(0.5)))
-            .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
+            .modifier(IslandSurface(Capsule(), solid: Ink.surface.opacity(0.6)))
     }
 }

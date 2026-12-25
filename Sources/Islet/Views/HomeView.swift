@@ -146,10 +146,10 @@ struct PillStyle: ButtonStyle {
         var body: some View {
             configuration.label
                 .font(.islandLabel)
-                .foregroundStyle(isOn ? .black : Ink.primary)
+                .foregroundStyle(isOn ? Ink.surface : Ink.primary)
                 .padding(.horizontal, 12)
                 .frame(height: 28)
-                .background(Capsule().fill(isOn ? Color.white.opacity(isHovered ? 0.86 : 1) : isHovered ? Ink.fillHover : Ink.fill))
+                .background(Capsule().fill(isOn ? Ink.primary.opacity(isHovered ? 0.86 : 1) : isHovered ? Ink.fillHover : Ink.fill))
                 .contentShape(Capsule())
                 .scaleEffect(configuration.isPressed ? 0.96 : 1)
                 .animation(Motion.feedback, value: configuration.isPressed)

@@ -120,6 +120,7 @@ final class NotchController {
     }
 
     private func updateServices() {
+        if NSApp.appearance != services.settings.mode.appearance { NSApp.appearance = services.settings.mode.appearance }
         services.clipboard.setRunning(services.settings.clipboardHistory)
         services.system.setReplacesSystemHUD(services.settings.replaceSystemHUD)
         if services.settings.lyrics, let track = services.music.track { services.lyrics.load(track) }
