@@ -59,8 +59,8 @@ enum UpdateInstaller {
 
     // MARK: Swapping
 
-    /// Starts a script that waits for Islet to quit, swaps the copies and opens the new one. If the new copy
-    /// doesn't start, the old one comes back and `build` is skipped from then on. Quit right after calling this.
+    /// Starts a script that waits for Islet to quit, swaps the copies and opens the new one. If that fails or the
+    /// new copy doesn't start, the old one stays and `build` is skipped from then on. Quit right after calling this.
     static func swapAfterQuit(to app: URL, build: Int) throws {
         try? FileManager.default.removeItem(at: startedMarker)
         let script = """
@@ -70,7 +70,10 @@ enum UpdateInstaller {
             tries=$((tries + 1)); [ $tries -gt 150 ] && exit 1; sleep 0.1
         done
         rm -rf "$old"
-        if ! mv "$current" "$old"; then open "$current"; exit 1; fi
+        if ! mv "$current" "$old"; then
+            defaults write "$id" skippedBuild -int "$build"
+            open "$current"; exit 1
+        fi
         if mv "$new" "$current"; then
             open "$current"
             tries=0

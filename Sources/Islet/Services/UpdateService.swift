@@ -34,8 +34,7 @@ final class UpdateService: ObservableObject {
     /// Gives a freshly installed copy its lasting signature before anything asks for a permission.
     /// Returns true when Islet is about to restart.
     func adoptSignature() -> Bool {
-        guard build > 0, UpdateInstaller.canReplaceItself, defaults.integer(forKey: "signingTriedForBuild") != build else { return false }
-        defaults.set(build, forKey: "signingTriedForBuild")
+        guard build > 0, UpdateInstaller.canReplaceItself, defaults.integer(forKey: "skippedBuild") != build else { return false }
         do {
             guard let app = try UpdateInstaller.prepareSignedCopyOfSelf() else { return false }
             return restart(into: app, build: build)
@@ -104,9 +103,12 @@ final class UpdateService: ObservableObject {
         }
         guard let release = Release(json: json) else { throw UpdateInstaller.Failure(message: "GitHub's answer wasn't a version Islet can read.") }
         if let prepared, prepared.build >= release.build { return }
-        guard release.build > build, release.build != defaults.integer(forKey: "skippedBuild") else {
+        guard release.build > build else {
             status = .current
             return
+        }
+        guard release.build != defaults.integer(forKey: "skippedBuild") else {
+            throw UpdateInstaller.Failure(message: "Build \(release.build) couldn't be installed, so Islet kept this one.")
         }
 
         status = .downloading
