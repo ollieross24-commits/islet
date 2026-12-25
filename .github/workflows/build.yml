@@ -9,10 +9,11 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - run: ls -d /Applications/Xcode_26*; echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | tail -1)/Contents/Developer" >> "$GITHUB_ENV"
       - run: swift test
       - run: scripts/build-app.sh
         env:
