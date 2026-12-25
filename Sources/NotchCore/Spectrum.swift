@@ -112,8 +112,9 @@ public enum WideWave {
         let lower = min(last, Int(position)), upper = min(last, lower + 1)
         let mixed = bands[lower] + (bands[upper] - bands[lower]) * Float(position - Double(lower))
         // Neighbours share a band, so each bar gets its own ripple or they would move as one block.
-        let ripple = 0.74 + 0.26 * sin(time * 9 + Double(bar) * 2.4)
-        return min(1, max(0, mixed * Float(ripple * (1 - 0.45 * distance * distance))))
+        let ripple = 0.78 + 0.22 * sin(time * 9 + Double(bar) * 2.4)
+        // Lifted, because these bars are small and have to read at a glance.
+        return min(1, max(0, mixed * Float(1.4 * ripple * (1 - 0.35 * distance * distance))))
     }
 }
 

@@ -61,7 +61,7 @@ struct WaveView: View {
                     let level = isWide ? WideWave.level(bar: bar, of: bars, bands: bands, time: time) : bands[[2, 0, 1, 3, 4][bar]]
                     let height = max(width, CGFloat(level) * size.height)
                     let rect = CGRect(x: CGFloat(bar) * (width + spacing), y: (size.height - height) / 2, width: width, height: height)
-                    context.fill(Path(roundedRect: rect, cornerRadius: width / 2), with: .color(isWide ? tint.opacity(0.55 + 0.45 * Double(level)) : tint))
+                    context.fill(Path(roundedRect: rect, cornerRadius: width / 2), with: .color(isWide ? tint.opacity(0.75 + 0.25 * Double(level)) : tint))
                 }
             }
         }
