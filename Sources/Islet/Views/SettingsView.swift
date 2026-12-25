@@ -7,6 +7,7 @@ struct SettingsView: View {
     @ObservedObject var system = Services.shared.system
     @ObservedObject var calendar = Services.shared.calendar
     @ObservedObject var weather = Services.shared.weather
+    @ObservedObject var updates = Services.shared.updates
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
@@ -24,6 +25,24 @@ struct SettingsView: View {
                 Toggle("Open when the pointer is over it", isOn: $settings.openOnHover)
                 Toggle("Hide while an app is full screen", isOn: $settings.hideInFullScreen)
                 Toggle("Haptic feedback on the trackpad", isOn: $settings.haptics)
+            }
+            Section("Updates") {
+                Toggle(isOn: $settings.autoUpdate) {
+                    Text("Update automatically")
+                    Text("Restarts Islet for a moment when the notch is closed. Clipboard history is cleared.")
+                }
+                .onChange(of: settings.autoUpdate) { _, on in if on { updates.check() } }
+                LabeledContent {
+                    if case .ready = updates.status {
+                        Button("Restart now") { updates.install() }
+                    } else {
+                        Button("Check now") { updates.check() }
+                            .disabled(updates.build == 0 || updates.status == .checking || updates.status == .downloading)
+                    }
+                } label: {
+                    Text(updates.build == 0 ? "Built on this Mac" : "Build \(updates.build)")
+                    Text(updateStatus)
+                }
             }
             Section("Appearance") {
                 if Look.hasGlass {
@@ -99,6 +118,18 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 460, height: 640)
+    }
+
+    private var updateStatus: String {
+        switch updates.status {
+        case .off: return updates.build == 0 ? "Copies built on this Mac don't update themselves." : "Not checked yet."
+        case .checking: return "Checking…"
+        case .current: return "Up to date."
+        case .downloading: return "Downloading a new version…"
+        case .ready(let build): return "Build \(build) is ready and installs when the notch is not in use."
+        case .notInApplications: return "Move Islet to the Applications folder and open it again to get updates."
+        case .failed(let reason): return reason
+        }
     }
 
     private var styleNote: String {

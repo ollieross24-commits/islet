@@ -14,6 +14,15 @@ Every push to `main` builds the app: download `Islet.zip` from the `preview` rel
 
 The app is signed only for local use, so the first time macOS blocks it: System Settings, Privacy & Security, Open Anyway.
 
+## Updates
+
+A copy in the Applications folder checks the `preview` release at launch, after waking and every 10 minutes. It installs a newer build and restarts while the notch is closed and no timer or keep awake is running. If the new build doesn't start within 30 seconds, the old one comes back and that build is skipped.
+
+- The build number is the workflow's run number. The release title must end in `build <number>`, because that is what the app compares. Local builds are number 0 and never update.
+- Checks are anonymous, so the repository has to be public.
+- Each copy is signed again on the Mac with a certificate made there, so macOS keeps its permissions from one version to the next.
+- To follow a branch: `defaults write app.islet.notch updateTag preview-<branch>`.
+
 ## Code
 
 - `Sources/NotchCore`: logic with no Apple UI, tested with `swift test` on any platform.

@@ -109,3 +109,23 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(Clock.string(.nan), "0:00")
     }
 }
+
+final class ReleaseTests: XCTestCase {
+    private func json(name: String, asset: String = "Islet.zip") -> Data {
+        Data(#"{"name":"\#(name)","assets":[{"name":"snapshots.zip","url":"https://api.github.com/a/1"},{"name":"\#(asset)","url":"https://api.github.com/a/2","digest":"sha256:ABCD"}]}"#.utf8)
+    }
+
+    func testReadsBuildAndZip() throws {
+        let release = try XCTUnwrap(Release(json: json(name: "Islet preview build 42")))
+        XCTAssertEqual(release.build, 42)
+        XCTAssertEqual(release.zip.absoluteString, "https://api.github.com/a/2")
+        XCTAssertEqual(release.sha256, "abcd")
+    }
+
+    func testIgnoresReleasesItCannotCompareOrDownload() {
+        XCTAssertNil(Release(json: json(name: "Islet preview")))
+        XCTAssertNil(Release(json: json(name: "Islet preview build x")))
+        XCTAssertNil(Release(json: json(name: "Islet preview build 42", asset: "Other.zip")))
+        XCTAssertNil(Release(json: Data("not json".utf8)))
+    }
+}

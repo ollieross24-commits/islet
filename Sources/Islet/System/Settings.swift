@@ -16,5 +16,6 @@ final class Settings: ObservableObject {
     @AppStorage("replaceSystemHUD") var replaceSystemHUD = false
     @AppStorage("weather") var weather = false
     @AppStorage("clipboardHistory") var clipboardHistory = false
+    @AppStorage("autoUpdate") var autoUpdate = true
     @AppStorage("lockScreen") var lockScreen = true
 }
