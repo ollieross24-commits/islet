@@ -14,6 +14,8 @@ rm -rf "$app"
 mkdir -p "$contents/MacOS" "$contents/Resources" "$contents/Frameworks"
 cp "$bin" "$contents/MacOS/Islet"
 cp Resources/Info.plist "$contents/Info.plist"
+# Numbered builds update themselves. A build without a number stays as it is.
+plutil -replace CFBundleVersion -string "${BUILD_NUMBER:-0}" "$contents/Info.plist"
 cp THIRD_PARTY.md "$contents/Resources/"
 
 # The now playing helper. /usr/bin/perl loads this framework, the app never links it.

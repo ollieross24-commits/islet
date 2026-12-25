@@ -20,17 +20,20 @@ final class Services {
     let stats = StatsService()
     let timer = TimerService()
     let awake = AwakeService()
+    let updates = UpdateService()
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var controller: NotchController?
     private var lockScreen: LockScreenController?
     private var statusItem: NSStatusItem?
+    private var updateItem: NSMenuItem?
     private var settingsWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let services = Services.shared
+        if services.updates.adoptSignature() { return }
         controller = NotchController(services: services)
         lockScreen = LockScreenController(services: services)
         services.music.start()
@@ -41,6 +44,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         services.notch.openSettings = { [weak self] in self?.showSettings() }
         services.notch.previewLockScreen = { [weak self] in self?.lockScreen?.preview() }
         addStatusItem()
+        services.updates.isBusy = { [weak self] in
+            let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+            return services.notch.isOpen || services.notch.hud != nil || services.timer.endDate != nil || services.awake.isOn
+                || self?.settingsWindow?.isVisible == true || session?["CGSSessionScreenIsLocked"] as? Bool == true
+        }
+        services.updates.start()
         if !services.settings.welcomed {
             services.settings.welcomed = true
             showSettings()
@@ -64,6 +73,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(withTitle: "Preview lock screen player", action: #selector(previewLock), keyEquivalent: "").target = self
+        let update = menu.addItem(withTitle: "Check for updates", action: #selector(checkForUpdates), keyEquivalent: "")
+        update.target = self
+        updateItem = update
+        menu.delegate = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Islet", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
@@ -71,6 +84,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func previewLock() { lockScreen?.preview() }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        if case .ready = Services.shared.updates.status { updateItem?.title = "Update Islet now" } else { updateItem?.title = "Check for updates" }
+    }
+
+    @objc private func checkForUpdates() {
+        if case .ready = Services.shared.updates.status {
+            Services.shared.updates.install()
+            return
+        }
+        showSettings()
+        Services.shared.updates.check()
+    }
 
     @objc private func showSettings() {
         if settingsWindow == nil {
