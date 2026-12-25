@@ -43,10 +43,7 @@ final class AudioTap: ObservableObject {
     }
 
     let levels = Levels()
-    private let queue = DispatchQueue(label: "islet.audio", qos: .userInteractive)
-    private var tapID = AudioObjectID(kAudioObjectUnknown)
-    private var deviceID = AudioObjectID(kAudioObjectUnknown)
-    private var procID: AudioDeviceIOProcID?
+    private lazy var engine = TapEngine(levels: levels)
     private var outputListener: AudioObjectPropertyListenerBlock?
     private var stopWork: DispatchWorkItem?
 
@@ -64,7 +61,7 @@ final class AudioTap: ObservableObject {
     }
 
     func stop() {
-        tearDown()
+        engine.stop()
         if let outputListener {
             var address = Self.address(kAudioHardwarePropertyDefaultOutputDevice)
             AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, outputListener)
@@ -75,26 +72,23 @@ final class AudioTap: ObservableObject {
 
     private func start() {
         status = .waiting
-        do {
-            try build()
-        } catch {
+        engine.start { [weak self] error in
             NSLog("Islet: live sound waves unavailable: \(error.localizedDescription)")
-            tearDown()
-            status = .failed
+            onMain { if self?.status == .waiting { self?.status = .failed } }
         }
+        checkForSound()
         guard outputListener == nil else { return }
         // Headphones coming or going leaves the old tap silent, so start over.
         let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             onMain {
                 guard let self, self.status != .off else { return }
-                self.tearDown()
+                self.engine.stop()
                 self.start()
             }
         }
         var address = Self.address(kAudioHardwarePropertyDefaultOutputDevice)
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
         outputListener = listener
-        checkForSound()
     }
 
     private func checkForSound() {
@@ -106,6 +100,36 @@ final class AudioTap: ObservableObject {
         }
     }
 
+    nonisolated static func address(_ selector: AudioObjectPropertySelector,
+                        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
+    }
+}
+
+/// Owns the Core Audio objects. Everything runs on its own queue, because starting the tap
+/// blocks until the person answers the macOS permission prompt.
+private final class TapEngine: @unchecked Sendable {
+    private let levels: AudioTap.Levels
+    private let control = DispatchQueue(label: "islet.audio.control")
+    private let reader = DispatchQueue(label: "islet.audio.reader", qos: .userInteractive)
+    private var tapID = AudioObjectID(kAudioObjectUnknown)
+    private var deviceID = AudioObjectID(kAudioObjectUnknown)
+    private var procID: AudioDeviceIOProcID?
+
+    init(levels: AudioTap.Levels) { self.levels = levels }
+
+    func start(onFailure: @escaping @Sendable (Error) -> Void) {
+        control.async { [self] in
+            tearDown()
+            do { try build() } catch {
+                tearDown()
+                onFailure(error)
+            }
+        }
+    }
+
+    func stop() { control.async { [self] in tearDown() } }
+
     private func build() throws {
         let description = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
         description.uuid = UUID()
@@ -116,18 +140,18 @@ final class AudioTap: ObservableObject {
 
         var output = AudioObjectID(kAudioObjectUnknown)
         var size = UInt32(MemoryLayout<AudioObjectID>.size)
-        var address = Self.address(kAudioHardwarePropertyDefaultOutputDevice)
+        var address = AudioTap.address(kAudioHardwarePropertyDefaultOutputDevice)
         try check(AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &output), "find output")
 
         var uid: Unmanaged<CFString>?
         size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
-        address = Self.address(kAudioDevicePropertyDeviceUID)
+        address = AudioTap.address(kAudioDevicePropertyDeviceUID)
         try check(AudioObjectGetPropertyData(output, &address, 0, nil, &size, &uid), "read output")
         let outputUID = uid?.takeRetainedValue() as String? ?? ""
 
         var format = AudioStreamBasicDescription()
         size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
-        address = Self.address(kAudioTapPropertyFormat)
+        address = AudioTap.address(kAudioTapPropertyFormat)
         try check(AudioObjectGetPropertyData(tapID, &address, 0, nil, &size, &format), "read format")
 
         let aggregate: [String: Any] = [
@@ -147,7 +171,7 @@ final class AudioTap: ObservableObject {
 
         let analyzer = SpectrumAnalyzer(), levels = levels
         let sampleRate = format.mSampleRate > 0 ? format.mSampleRate : 48_000
-        try check(AudioDeviceCreateIOProcIDWithBlock(&procID, deviceID, queue) { _, input, _, _, _ in
+        try check(AudioDeviceCreateIOProcIDWithBlock(&procID, deviceID, reader) { _, input, _, _, _ in
             let buffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
             // The tap's stream comes after any inputs of the output device itself.
             guard let buffer = buffers.last, let data = buffer.mData else { return }
@@ -178,11 +202,6 @@ final class AudioTap: ObservableObject {
         deviceID = AudioObjectID(kAudioObjectUnknown)
         tapID = AudioObjectID(kAudioObjectUnknown)
         levels.clear()
-    }
-
-    static func address(_ selector: AudioObjectPropertySelector,
-                        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
-        AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
     }
 
     private func check(_ status: OSStatus, _ step: String) throws {

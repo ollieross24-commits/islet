@@ -26,8 +26,12 @@ shot e2e-1-new-song; sleep 4
 shot e2e-2-closed
 echo "Now playing: $(adapter get --no-artwork | head -c 400)"
 ps -o %cpu,rss -p "$(pgrep -x Islet)"
+# The first run shows the sound permission prompt. The notch has to keep working behind it.
+"$work/mouse" 571 355 click; sleep 3
+echo "CPU with music, closed:"; top -l 3 -s 2 -pid "$(pgrep -x Islet)" -stats pid,cpu,mem | tail -1
+shot e2e-2b-after-allow
 "$work/mouse" 512 10; sleep 1.2; shot e2e-3-hover-open
-top -l 3 -s 2 -pid "$(pgrep -x Islet)" -stats pid,cpu,mem | tail -1
+echo "CPU with music, open:"; top -l 3 -s 2 -pid "$(pgrep -x Islet)" -stats pid,cpu,mem | tail -1
 adapter send 4; sleep 1.5; shot e2e-4-next-song
 "$work/mouse" 500 600; sleep 1.2; shot e2e-5-closed-again
 notify com.apple.screenIsLocked; sleep 2; shot e2e-6-lock-card
