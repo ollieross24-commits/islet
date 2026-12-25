@@ -101,6 +101,23 @@ public final class SpectrumAnalyzer {
     }
 }
 
+/// Spreads the few frequency bands over a wide row of bars.
+public enum WideWave {
+    /// Bass in the middle, treble towards both ends, tapering off at the edges.
+    public static func level(bar: Int, of count: Int, bands: [Float], time: Double) -> Float {
+        guard count > 1, let last = bands.indices.last else { return bands.first ?? 0 }
+        let middle = Double(count - 1) / 2
+        let distance = abs(Double(bar) - middle) / middle
+        let position = distance * Double(last)
+        let lower = min(last, Int(position)), upper = min(last, lower + 1)
+        let mixed = bands[lower] + (bands[upper] - bands[lower]) * Float(position - Double(lower))
+        // Neighbours share a band, so each bar gets its own ripple or they would move as one block.
+        let ripple = 0.78 + 0.22 * sin(time * 9 + Double(bar) * 2.4)
+        // Lifted, because these bars are small and have to read at a glance.
+        return min(1, max(0, mixed * Float(1.4 * ripple * (1 - 0.35 * distance * distance))))
+    }
+}
+
 /// A made-up but musical-looking wave for when the Mac's audio can't be read.
 public enum SimulatedWave {
     public static func level(bar: Int, time: Double) -> Float {

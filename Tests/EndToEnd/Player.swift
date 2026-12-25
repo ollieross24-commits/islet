@@ -8,10 +8,20 @@ app.setActivationPolicy(.regular)
 
 let engine = AVAudioEngine()
 var phase = 0.0
+let notes: [(pitch: Double, volume: Double)] = [(0.4, 1), (1, 0.5), (3.1, 0.3), (9.7, 0.14), (24, 0.08)]
 let node = AVAudioSourceNode { _, _, frames, list in
     for buffer in UnsafeMutableAudioBufferListPointer(list) {
         let samples = buffer.mData!.assumingMemoryBound(to: Float.self)
-        for i in 0..<Int(frames) { samples[i] = Float(sin(phase + Double(i) * 0.03)) * 0.1 }
+        for i in 0..<Int(frames) { 
+            // A few notes across the range, each swelling at its own pace, so the waves have something to show.
+            let t = phase + Double(i) * 0.03
+            var sum = 0.0
+            for (index, note) in notes.enumerated() {
+                let swell = 0.6 + 0.4 * sin(t * 0.002 * Double(index + 2))
+                sum += sin(t * note.pitch) * note.volume * swell
+            }
+            samples[i] = Float(sum * 0.06)
+        }
     }
     phase += Double(frames) * 0.03
     return noErr

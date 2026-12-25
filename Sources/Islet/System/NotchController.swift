@@ -63,7 +63,7 @@ final class NotchController {
         guard let screen else { return }
         model.layout = NotchLayout(
             closedHeight: NotchLayout.closedHeight(screenTop: screen.frame.maxY, visibleTop: screen.visibleFrame.maxY),
-            idleWidth: services.settings.idleWidth)
+            idleWidth: services.settings.idleWidth, hasMusic: model.layout.hasMusic)
         let size = NSSize(width: NotchLayout.canvas.width, height: NotchLayout.canvas.height)
         panel.setFrame(NSRect(x: (screen.frame.midX - size.width / 2).rounded(),
                               y: screen.frame.maxY - size.height,
@@ -130,6 +130,8 @@ final class NotchController {
 
     private func updateLiveActivity() {
         let playing = services.music.track?.isPlaying == true
+        let hasMusic = services.music.track != nil
+        if model.layout.hasMusic != hasMusic { withAnimation(NotchModel.closeSpring) { model.layout.hasMusic = hasMusic } }
         // Give a paused song a moment before the notch shrinks, so skipping tracks does not flicker.
         if playing || services.timer.endDate != nil {
             withAnimation(NotchModel.openSpring) { model.hasLiveActivity = true }

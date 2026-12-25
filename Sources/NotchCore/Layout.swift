@@ -8,20 +8,23 @@ public enum NotchPresentation: Equatable {
 public struct NotchLayout: Equatable {
     public var closedHeight: Double
     public var idleWidth: Double
+    /// Music needs room for the song and its wave. A timer alone does not.
+    public var hasMusic: Bool
 
     /// Room kept around the shape for its shadow and spring overshoot.
     public static let canvas = (width: 760.0, height: 320.0)
 
-    public init(closedHeight: Double, idleWidth: Double) {
+    public init(closedHeight: Double, idleWidth: Double, hasMusic: Bool = true) {
         self.closedHeight = closedHeight
         self.idleWidth = idleWidth
+        self.hasMusic = hasMusic
     }
 
     public func size(_ presentation: NotchPresentation) -> (width: Double, height: Double) {
         switch presentation {
         case .idle: return (idleWidth, closedHeight)
-        case .live: return (idleWidth + 92, closedHeight)
-        case .peek: return (max(340, idleWidth + 92), closedHeight + 46)
+        case .live: return (idleWidth + (hasMusic ? 130 : 0), closedHeight)
+        case .peek: return (max(340, idleWidth + 130), closedHeight + 46)
         case .hud: return (max(310, idleWidth + 92), closedHeight + 30)
         case .open: return (640, closedHeight + 186)
         }

@@ -10,6 +10,7 @@ final class Settings: ObservableObject {
     @AppStorage("hideInFullScreen") var hideInFullScreen = true
     @AppStorage("liveWaves") var liveWaves = true
     @AppStorage("songPeek") var songPeek = true
+    @AppStorage("clockInNotch") var clockInNotch = true
     @AppStorage("titleInNotch") var titleInNotch = true
     @AppStorage("lyrics") var lyrics = true
     @AppStorage("volumeHUD") var volumeHUD = true

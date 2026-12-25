@@ -41,6 +41,23 @@ enum Snapshots {
         capture("1-idle", folder)
         model.hasLiveActivity = true
         capture("2-music-closed", folder)
+        let demo = services.music.track, art = services.music.artwork
+        services.music.loadDemo(NowPlayingTrack(title: "The Long Way Home From the Harbour at Night", artist: "The Paper Lanterns",
+                                                isPlaying: true, duration: 214), artwork: art)
+        capture("15-long-title-closed", folder)
+        services.music.loadDemo(demo, artwork: art)
+        let showsTitle = services.settings.titleInNotch
+        services.settings.titleInNotch = false
+        capture("16-wave-only-closed", folder)
+        services.settings.titleInNotch = showsTitle
+        services.timer.start(minutes: 15)
+        capture("17-music-and-timer-closed", folder)
+        services.music.loadDemo(nil, artwork: nil)
+        model.layout.hasMusic = false
+        capture("18-timer-closed", folder)
+        services.timer.cancel()
+        services.music.loadDemo(demo, artwork: art)
+        model.layout.hasMusic = true
         model.peek(for: 600)
         capture("3-new-song", folder)
         model.show(HUD(symbol: "speaker.wave.2.fill", title: "Volume", value: 0.56), for: 600)
