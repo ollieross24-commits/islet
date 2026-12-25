@@ -48,11 +48,11 @@ struct LockScreenView: View {
         .background {
             // A soft wash of the album art.
             if let backdrop = music.backdrop {
-                Image(nsImage: backdrop).resizable().interpolation(.high).opacity(0.3)
+                Image(nsImage: backdrop).resizable().interpolation(.high).opacity(0.24)
             }
         }
         .clipShape(card)
-        .modifier(IslandSurface(card, solid: Ink.surface.opacity(0.72), shadow: 0.3))
+        .modifier(IslandSurface(card, solid: Ink.surface.opacity(0.84), shadow: 0.3))
     }
 
     private var card: RoundedRectangle { RoundedRectangle(cornerRadius: 28, style: .continuous) }
@@ -63,6 +63,6 @@ struct LockScreenView: View {
             .foregroundStyle(Ink.primary)
             .padding(.horizontal, 12)
             .frame(height: 28)
-            .modifier(IslandSurface(Capsule(), solid: Ink.surface.opacity(0.6)))
+            .modifier(IslandSurface(Capsule(), solid: Ink.surface.opacity(0.7)))
     }
 }

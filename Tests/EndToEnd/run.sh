@@ -49,16 +49,25 @@ look() { # name, style, mode
 }
 dark_mac() { osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $1" || echo "could not switch the Mac's appearance"; }
 swift Tests/EndToEnd/wallpaper.swift "$work/wallpaper.png"; sleep 2
-echo "Reduce Transparency: $(defaults read com.apple.universalaccess reduceTransparency 2>&1 | tail -1)"
-look glass-light glass light
-notify com.apple.screenIsLocked; sleep 2; shot look-glass-light-lock; notify com.apple.screenIsUnlocked
-look glass-dark glass dark
-notify com.apple.screenIsLocked; sleep 2; shot look-glass-dark-lock; notify com.apple.screenIsUnlocked
-look solid-light solid light
-dark_mac false; look auto automatic system
+transparency() { # Cloud Macs start with Reduce Transparency on.
+    defaults write com.apple.universalaccess reduceTransparency -bool "$1" || sudo defaults write "$HOME/Library/Preferences/com.apple.universalaccess" reduceTransparency -bool "$1"
+    killall cfprefsd universalaccessd Dock SystemUIServer ControlCenter 2>/dev/null; sleep 4
+    echo "Reduce Transparency: $(defaults read com.apple.universalaccess reduceTransparency), as apps see it: $(swift -e 'import AppKit; print(NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)')"
+}
+lock() { notify com.apple.screenIsLocked; sleep 2; shot "look-$1-lock"; notify com.apple.screenIsUnlocked; }
+dark_mac false
+transparency true
+look auto-reduced automatic system
+transparency false
+look auto automatic system; lock auto
+echo "CPU on glass, closed:"; top -l 3 -s 2 -pid "$(pgrep -x Islet)" -stats pid,cpu,mem | tail -1
 dark_mac true; sleep 2; shot look-auto-after-dark-closed
 "$work/mouse" 512 10; sleep 1.5; shot look-auto-after-dark-open; "$work/mouse" 500 600
+lock auto-after-dark
 dark_mac false
+look glass-dark glass dark
+look solid-light solid light
+look solid-dark solid dark
 pgrep -x Islet || { echo "Islet is not running"; exit 1; }
 pkill -x Player; sleep 1
 osascript -e 'tell application id "app.islet.notch" to quit' || pkill -x Islet
