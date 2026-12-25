@@ -6,6 +6,7 @@ A fake notch for Macs that don't have one. It sits at the top centre of the scre
 - **Lock screen**: the same player, with battery and weather.
 - **Notch pop-ups**: volume, brightness, charging, low battery, headphones, new songs.
 - **Widgets**: calendar, weather, file shelf with AirDrop, timer, keep awake, clipboard history, CPU and memory, camera mirror.
+- **Looks**: Liquid Glass or solid, light or dark. By default it follows the Mac: glass on macOS 26 and later unless Reduce Transparency is on, solid otherwise.
 
 ## Install
 

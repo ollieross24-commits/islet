@@ -12,17 +12,16 @@ struct NotchView: View {
         let size = model.layout.size(state), radii = model.layout.radii(state)
         let shape = NotchShape(top: radii.top, bottom: radii.bottom)
 
-        ZStack(alignment: .top) {
-            shape.fill(.black)
-                .shadow(color: .black.opacity(state == .open ? 0.45 : 0), radius: 16, y: 6)
-            content(state)
-                .frame(width: size.width, height: size.height, alignment: .top)
-                .clipShape(shape)
-        }
-        .frame(width: size.width, height: size.height)
+        content(state)
+            .frame(width: size.width, height: size.height, alignment: .top)
+            .clipShape(shape)
+            .padding(.horizontal, radii.top)
+            .modifier(IslandSurface(NotchShape(top: radii.top, bottom: radii.bottom, includesFlares: true),
+                                    shadow: state == .open ? 0.45 : 0))
+            .padding(.horizontal, -radii.top)
         .overlay {
             if model.isDropTarget {
-                shape.stroke(.white.opacity(0.35), style: StrokeStyle(lineWidth: 2, dash: [6, 5])).padding(4)
+                shape.stroke(Ink.muted, style: StrokeStyle(lineWidth: 2, dash: [6, 5])).padding(4)
             }
         }
         .contentShape(Rectangle())
@@ -32,7 +31,6 @@ struct NotchView: View {
         }
         .offset(y: model.isHidden ? -size.height - 12 : 0)
         .frame(width: NotchLayout.canvas.width, height: NotchLayout.canvas.height, alignment: .top)
-        .environment(\.colorScheme, .dark)
     }
 
     @ViewBuilder
@@ -64,22 +62,22 @@ struct LiveView: View {
         let height = model.layout.closedHeight
         HStack(spacing: 8) {
             if let track = music.track {
-                Artwork(image: music.artwork, size: height - 7)
+                Artwork(image: music.artwork, size: height - 8, radius: 5)
                     .matchedGeometryEffect(id: "art", in: namespace)
                 Group {
                     if settings.titleInNotch {
-                        Text(track.title).font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                        Text(track.title).font(.islandCaption.weight(.medium)).foregroundStyle(Ink.primary).lineLimit(1)
                     }
                 }
                 .frame(maxWidth: .infinity)
             } else {
-                Image(systemName: "timer").font(.system(size: 12, weight: .semibold)).foregroundStyle(.orange)
+                Image(systemName: "timer").font(.islandLabel).foregroundStyle(Ink.timer)
                 Spacer()
             }
             if let end = timer.endDate {
                 Text(timerInterval: Date()...max(end, Date()), countsDown: true)
-                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.orange)
+                    .font(.islandCaption.weight(.medium).monospacedDigit())
+                    .foregroundStyle(Ink.timer)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 44, alignment: .trailing)
             } else if let track = music.track {
@@ -88,8 +86,8 @@ struct LiveView: View {
                     .matchedGeometryEffect(id: "wave", in: namespace)
             }
         }
-        .padding(.leading, 7)
-        .padding(.trailing, 10)
+        .padding(.leading, 8)
+        .padding(.trailing, 12)
         .frame(height: height)
     }
 }
@@ -101,18 +99,19 @@ struct PeekView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Artwork(image: music.artwork, size: 46).matchedGeometryEffect(id: "art", in: namespace)
+            Artwork(image: music.artwork, size: 46, radius: 8).matchedGeometryEffect(id: "art", in: namespace)
             VStack(alignment: .leading, spacing: 2) {
-                Text(music.track?.title ?? "").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                Text(music.track?.artist ?? "").font(.system(size: 12)).foregroundStyle(.white.opacity(0.6))
+                Text(music.track?.title ?? "").font(.islandTitle).foregroundStyle(Ink.primary)
+                Text(music.track?.artist ?? "").font(.islandBody).foregroundStyle(Ink.secondary)
             }
             .lineLimit(1)
             Spacer(minLength: 0)
             WaveView(isPlaying: music.track?.isPlaying == true, tint: Color(nsColor: music.tint))
-                .frame(width: 30, height: 26)
+                .frame(width: 26, height: 24)
                 .matchedGeometryEffect(id: "wave", in: namespace)
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, 12)
+        .padding(.trailing, 20)
         .frame(maxHeight: .infinity)
     }
 }
@@ -123,31 +122,31 @@ struct HUDView: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: hud.symbol)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(hud.tint)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(hud.tint ?? Ink.primary)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 28)
             if let value = hud.value {
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(.white.opacity(0.18))
-                        Capsule().fill(.white).frame(width: geometry.size.width * value)
+                        Capsule().fill(Ink.track)
+                        Capsule().fill(Ink.primary).frame(width: geometry.size.width * value)
                     }
                 }
                 .frame(height: 6)
                 Text("\(Int((value * 100).rounded()))")
-                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .font(.islandLabel.monospacedDigit())
                     .contentTransition(.numericText())
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(Ink.primary)
                     .frame(width: 28, alignment: .trailing)
             } else {
-                Text(hud.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                Text(hud.title).font(.islandLabel).foregroundStyle(Ink.primary).lineLimit(1)
                 Spacer(minLength: 8)
-                Text(hud.detail).font(.system(size: 13, weight: .medium).monospacedDigit())
-                    .foregroundStyle(hud.tint == .white ? .white.opacity(0.6) : hud.tint)
+                Text(hud.detail).font(.islandLabel.monospacedDigit())
+                    .foregroundStyle(hud.tint ?? Ink.secondary)
             }
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 20)
         .frame(maxHeight: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(hud.title)
@@ -155,6 +154,10 @@ struct HUDView: View {
 }
 
 struct OpenView: View {
+    /// Every tab lines up on the same height and the same side columns.
+    static let contentHeight: CGFloat = 136
+    static let sideColumn: CGFloat = 164
+
     let namespace: Namespace.ID
     @ObservedObject var model = Services.shared.notch
     @ObservedObject var battery = Services.shared.battery
@@ -167,38 +170,43 @@ struct OpenView: View {
                 ForEach(NotchTab.allCases) { tab in
                     Button { model.open(tab) } label: {
                         Image(systemName: tab.symbol)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(.white.opacity(model.tab == tab ? 1 : 0.45))
-                            .frame(width: 38, height: 24)
+                            .font(.islandLabel)
+                            .foregroundStyle(model.tab == tab ? Ink.primary : Ink.muted)
+                            .frame(width: 40, height: 24)
                             .background {
                                 if model.tab == tab {
-                                    Capsule().fill(.white.opacity(0.16)).matchedGeometryEffect(id: "tab", in: tabs)
+                                    Capsule().fill(Ink.fill).matchedGeometryEffect(id: "tab", in: tabs)
                                 }
                             }
                             .contentShape(Capsule())
                     }
                     .buttonStyle(PressStyle())
                     .accessibilityLabel(tab.rawValue.capitalized)
+                    .accessibilityAddTraits(model.tab == tab ? .isSelected : [])
+                    .help(tab.rawValue.capitalized)
                 }
                 Spacer()
                 if let report = weather.report {
-                    Label("\(report.temperature)°", systemImage: report.symbol)
-                        .symbolRenderingMode(.multicolor)
-                        .padding(.trailing, 8)
+                    HStack(spacing: 4) {
+                        Image(systemName: report.symbol)
+                        Text("\(report.temperature)°")
+                    }
+                    .padding(.trailing, 8)
                 }
                 if let percent = battery.percent {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 4) {
+                        Image(systemName: battery.symbol).foregroundStyle(battery.tint ?? Ink.secondary)
                         Text("\(percent)%")
-                        Image(systemName: battery.symbol).foregroundStyle(battery.color)
                     }
                 }
                 IconButton(symbol: "gearshape.fill", label: "Settings", size: 12, isActive: false) {
                     model.close()
                     model.openSettings()
                 }
+                .padding(.trailing, -8)
             }
-            .font(.system(size: 12, weight: .medium).monospacedDigit())
-            .foregroundStyle(.white.opacity(0.75))
+            .font(.islandLabel.monospacedDigit())
+            .foregroundStyle(Ink.secondary)
             .padding(.top, 8)
             .frame(height: 38)
 
@@ -210,9 +218,9 @@ struct OpenView: View {
                 }
             }
             .transition(.notch)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
         .padding(.horizontal, 20)
-        .padding(.bottom, 16)
+        .padding(.bottom, 20)
     }
 }

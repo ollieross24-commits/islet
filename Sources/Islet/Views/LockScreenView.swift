@@ -13,60 +13,56 @@ struct LockScreenView: View {
             Spacer(minLength: 0)
             HStack(spacing: 8) {
                 if let report = weather.report {
-                    chip { Image(systemName: report.symbol).symbolRenderingMode(.multicolor); Text("\(report.temperature)°") }
+                    chip { Image(systemName: report.symbol); Text("\(report.temperature)°") }
                 }
                 if let percent = battery.percent {
-                    chip { Image(systemName: battery.symbol).foregroundStyle(battery.color); Text("\(percent)%") }
+                    chip { Image(systemName: battery.symbol).foregroundStyle(battery.tint ?? Ink.primary); Text("\(percent)%") }
                 }
             }
             if let track = music.track { player(track) }
         }
         .padding(24)
-        .frame(width: 420, height: 270)
-        .scaleEffect(model.isVisible ? 1 : 0.9, anchor: .bottom)
+        .frame(width: 420, height: 300)
+        .scaleEffect(model.isVisible || Motion.isReduced ? 1 : 0.96, anchor: .bottom)
         .blur(radius: model.isVisible ? 0 : 12)
         .opacity(model.isVisible ? 1 : 0)
-        .environment(\.colorScheme, .dark)
     }
 
     private func player(_ track: NowPlayingTrack) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 12) {
             HStack(spacing: 12) {
-                Artwork(image: music.artwork, size: 60)
+                Artwork(image: music.artwork, size: 60, radius: 12)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(track.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
-                    Text(track.artist.isEmpty ? music.sourceName : track.artist).font(.system(size: 13)).foregroundStyle(.white.opacity(0.65))
+                    Text(track.title).font(.islandTitle).foregroundStyle(Ink.primary)
+                    Text(track.artist.isEmpty ? music.sourceName : track.artist).font(.islandBody).foregroundStyle(Ink.secondary)
                 }
                 .lineLimit(1)
                 Spacer(minLength: 4)
                 WaveView(isPlaying: track.isPlaying, tint: Color(nsColor: music.tint), spacing: 2.6).frame(width: 34, height: 30)
             }
-            if lyrics.lyrics != nil { LyricLine(size: 13) }
-            Scrubber(tint: .white)
-            TransportControls(scale: 1.05)
+            if lyrics.lyrics != nil { LyricLine() }
+            Scrubber(tint: Color(nsColor: music.tint))
+            TransportControls()
         }
         .padding(16)
         .background {
-            ZStack {
-                Color.black.opacity(0.62)
-                // A soft wash of the album art, since the lock screen can't be blurred from here.
-                if let backdrop = music.backdrop {
-                    Image(nsImage: backdrop).resizable().interpolation(.high).opacity(0.4)
-                }
+            // A soft wash of the album art.
+            if let backdrop = music.backdrop {
+                Image(nsImage: backdrop).resizable().interpolation(.high).opacity(0.24)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(.white.opacity(0.16), lineWidth: 1))
-        .shadow(color: .black.opacity(0.3), radius: 14, y: 6)
+        .clipShape(card)
+        .modifier(IslandSurface(card, solid: Ink.surface.opacity(0.84), shadow: 0.3))
     }
+
+    private var card: RoundedRectangle { RoundedRectangle(cornerRadius: 28, style: .continuous) }
 
     private func chip<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 6, content: content)
-            .font(.system(size: 13, weight: .semibold).monospacedDigit())
-            .foregroundStyle(.white)
+            .font(.islandLabel.monospacedDigit())
+            .foregroundStyle(Ink.primary)
             .padding(.horizontal, 12)
-            .frame(height: 30)
-            .background(Capsule().fill(.black.opacity(0.5)))
-            .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
+            .frame(height: 28)
+            .modifier(IslandSurface(Capsule(), solid: Ink.surface.opacity(0.7)))
     }
 }

@@ -19,9 +19,10 @@ final class BatteryService: ObservableObject {
         }
     }
 
-    var color: Color {
-        if isPluggedIn { return .green }
-        return (percent ?? 100) <= 20 ? .red : .white
+    /// `nil` when there is nothing to point out.
+    var tint: Color? {
+        if isPluggedIn { return Ink.good }
+        return (percent ?? 100) <= 20 ? Ink.alert : nil
     }
 
     func start() {
@@ -62,6 +63,6 @@ final class BatteryService: ObservableObject {
     }
 
     private func show(title: String) {
-        Services.shared.notch.show(HUD(symbol: symbol, title: title, value: nil, detail: "\(percent ?? 0)%", tint: color), for: 2.4)
+        Services.shared.notch.show(HUD(symbol: symbol, title: title, value: nil, detail: "\(percent ?? 0)%", tint: tint), for: 2.4)
     }
 }

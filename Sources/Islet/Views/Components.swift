@@ -1,10 +1,12 @@
 import SwiftUI
 import NotchCore
 
-/// The black shape: concave flares at the top edge, rounded corners at the bottom.
+/// The notch's shape: concave flares at the top edge, rounded corners at the bottom.
 struct NotchShape: Shape {
     var top: CGFloat
     var bottom: CGFloat
+    /// True when `rect` includes the flares, for effects that may not draw outside their frame.
+    var includesFlares = false
 
     var animatableData: AnimatablePair<CGFloat, CGFloat> {
         get { AnimatablePair(top, bottom) }
@@ -12,7 +14,8 @@ struct NotchShape: Shape {
     }
 
     /// `rect` is the body; the flares reach `top` points past it on both sides.
-    func path(in rect: CGRect) -> Path {
+    func path(in frame: CGRect) -> Path {
+        let rect = includesFlares ? frame.insetBy(dx: top, dy: 0) : frame
         let bottom = min(self.bottom, rect.height / 2, rect.width / 2)
         // Control points that approximate Apple's continuous corners better than a plain arc.
         let k: CGFloat = 0.34
@@ -69,10 +72,26 @@ struct WaveView: View {
     }
 }
 
+/// The app's mark: the same five bars, standing still.
+struct WaveMark: View {
+    var body: some View {
+        GeometryReader { geometry in
+            HStack(spacing: geometry.size.width * 0.12) {
+                ForEach(Array([0.45, 0.85, 0.6, 1, 0.4].enumerated()), id: \.offset) { _, level in
+                    Capsule().frame(height: geometry.size.height * level)
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 struct Artwork: View {
     let image: NSImage?
     let size: CGFloat
-    var radius: CGFloat { size < 30 ? 5 : size * 0.16 }
+    /// The radius of the surface around it, minus the gap between them.
+    let radius: CGFloat
 
     var body: some View {
         Group {
@@ -80,8 +99,8 @@ struct Artwork: View {
                 Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
             } else {
                 ZStack {
-                    Color(white: 0.17)
-                    Image(systemName: "music.note").font(.system(size: size * 0.42, weight: .medium)).foregroundStyle(.white.opacity(0.5))
+                    Ink.fill
+                    Image(systemName: "music.note").font(.system(size: size * 0.42, weight: .medium)).foregroundStyle(Ink.muted)
                 }
             }
         }
@@ -95,6 +114,8 @@ struct IconButton: View {
     let symbol: String
     let label: String
     var size: CGFloat = 15
+    /// Side of the area that reacts to the pointer.
+    var target: CGFloat = 28
     var isActive = true
     let action: () -> Void
     @State private var isHovered = false
@@ -104,13 +125,13 @@ struct IconButton: View {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .semibold))
                 .contentTransition(.symbolEffect(.replace))
-                .foregroundStyle(.white.opacity(isActive ? 1 : 0.45))
-                .frame(width: size * 2.1, height: size * 2.1)
-                .background(Circle().fill(.white.opacity(isHovered ? 0.12 : 0)))
+                .foregroundStyle(isActive ? Ink.primary : Ink.muted)
+                .frame(width: target, height: target)
+                .background(Circle().fill(Ink.fill.opacity(isHovered ? 1 : 0)))
                 .contentShape(Circle())
         }
         .buttonStyle(PressStyle())
-        .onHover { hovering in withAnimation(.easeOut(duration: 0.15)) { isHovered = hovering } }
+        .onHover { hovering in withAnimation(Motion.feedback) { isHovered = hovering } }
         .accessibilityLabel(label)
         .help(label)
     }
@@ -119,8 +140,9 @@ struct IconButton: View {
 struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.88 : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .animation(Motion.feedback, value: configuration.isPressed)
     }
 }
 
@@ -140,11 +162,11 @@ struct Scrubber: View {
                     .frame(width: 34, alignment: .leading)
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(.white.opacity(0.18))
-                        Capsule().fill(tint).frame(width: max(5, geometry.size.width * progress))
+                        Capsule().fill(Ink.track)
+                        Capsule().fill(tint).frame(width: max(4, geometry.size.width * progress))
                             .animation(dragged == nil ? .linear(duration: 0.5) : nil, value: progress)
                     }
-                    .frame(height: isHovered || dragged != nil ? 7 : 5)
+                    .frame(height: isHovered || dragged != nil ? 6 : 4)
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 0)
@@ -154,12 +176,12 @@ struct Scrubber: View {
                             dragged = nil
                         })
                 }
-                .onHover { hovering in withAnimation(.easeOut(duration: 0.15)) { isHovered = hovering } }
+                .onHover { hovering in withAnimation(Motion.feedback) { isHovered = hovering } }
                 Text(duration > 0 ? "-" + Clock.string(duration - (dragged.map { $0 * duration } ?? track?.position(at: timeline.date) ?? 0)) : "Live")
                     .frame(width: 38, alignment: .trailing)
             }
-            .font(.system(size: 10, weight: .medium).monospacedDigit())
-            .foregroundStyle(.white.opacity(0.55))
+            .font(.islandCaption.monospacedDigit())
+            .foregroundStyle(Ink.secondary)
         }
         .frame(height: 14)
         .disabled((music.track?.duration ?? 0) == 0)
@@ -170,7 +192,6 @@ struct Scrubber: View {
 struct LyricLine: View {
     @ObservedObject var music = Services.shared.music
     @ObservedObject var lyrics = Services.shared.lyrics
-    var size: CGFloat = 12
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { timeline in
@@ -179,18 +200,19 @@ struct LyricLine: View {
             ZStack {
                 if let line {
                     Text(line)
-                        .font(.system(size: size, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.9))
+                        .font(.islandLabel)
+                        .foregroundStyle(Ink.primary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .id(line)
-                        .transition(.asymmetric(insertion: .move(edge: .bottom), removal: .move(edge: .top)).combined(with: .opacity))
+                        .transition(Motion.isReduced ? AnyTransition.opacity
+                            : AnyTransition.asymmetric(insertion: .move(edge: .bottom), removal: .move(edge: .top)).combined(with: .opacity))
                 }
             }
-            .frame(maxWidth: .infinity)
-            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: line)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(Motion.change, value: line)
         }
-        .frame(height: size * 1.5)
+        .frame(height: 20)
         .clipped()
     }
 }
@@ -200,7 +222,7 @@ struct BlurFade: ViewModifier {
     func body(content: Content) -> some View {
         content
             .blur(radius: isActive ? 10 : 0)
-            .scaleEffect(isActive ? 0.92 : 1, anchor: .top)
+            .scaleEffect(isActive && !Motion.isReduced ? 0.96 : 1, anchor: .top)
             .opacity(isActive ? 0 : 1)
     }
 }

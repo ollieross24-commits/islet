@@ -17,16 +17,20 @@ jobs:
           app="$PWD/dist/Islet.app/Contents"
           /usr/bin/perl "$app/Resources/mediaremote-adapter.pl" "$app/Frameworks/MediaRemoteAdapter.framework" get
       - name: Render every state
-        run: dist/Islet.app/Contents/MacOS/Islet --snapshot dist/snapshots
+        run: |
+          dist/Islet.app/Contents/MacOS/Islet --snapshot dist/snapshots
+          dist/Islet.app/Contents/MacOS/Islet --snapshot dist/snapshots/light --light
       - name: Drive the real app
         run: Tests/EndToEnd/run.sh
       - run: ditto -c -k --keepParent dist/Islet.app dist/Islet.zip
       - run: ditto -c -k dist/snapshots dist/snapshots.zip
+      # main replaces "preview". Any other branch gets its own, so a change can be tried before it is merged.
       - name: Publish the download
-        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete preview --yes --cleanup-tag || true
-          gh release create preview dist/Islet.zip dist/snapshots.zip --prerelease --target "$GITHUB_SHA" \
-            --title "Islet preview" --notes "Built from $GITHUB_SHA. Download Islet.zip."
+          tag=preview
+          [ "$GITHUB_REF" = refs/heads/main ] || tag="preview-${GITHUB_REF_NAME//\//-}"
+          gh release delete "$tag" --yes --cleanup-tag || true
+          gh release create "$tag" dist/Islet.zip dist/snapshots.zip --prerelease --target "$GITHUB_SHA" \
+            --title "Islet $tag" --notes "Built from $GITHUB_SHA. Download Islet.zip."

@@ -18,6 +18,7 @@ enum Main {
             return
         }
         if let flag = arguments.firstIndex(of: "--snapshot"), arguments.count > flag + 1 {
+            app.appearance = (arguments.contains("--light") ? Mode.light : .dark).appearance
             Snapshots.renderStates(to: URL(fileURLWithPath: arguments[flag + 1]))
             return
         }

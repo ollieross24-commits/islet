@@ -23,7 +23,31 @@ struct SettingsView: View {
                 Slider(value: $settings.idleWidth, in: 120...300) { Text("Width") }
                 Toggle("Open when the pointer is over it", isOn: $settings.openOnHover)
                 Toggle("Hide while an app is full screen", isOn: $settings.hideInFullScreen)
-                Toggle("Trackpad taps", isOn: $settings.haptics)
+                Toggle("Haptic feedback on the trackpad", isOn: $settings.haptics)
+            }
+            Section("Appearance") {
+                if Look.hasGlass {
+                    Picker(selection: $settings.look) {
+                        Text("Automatic").tag(Look.automatic)
+                        Text("Liquid Glass").tag(Look.glass)
+                        Text("Solid").tag(Look.solid)
+                    } label: {
+                        Text("Style")
+                        Text(styleNote)
+                    }
+                } else {
+                    LabeledContent {
+                        Text("Solid")
+                    } label: {
+                        Text("Style")
+                        Text("Liquid Glass needs macOS 26 or later.")
+                    }
+                }
+                Picker("Mode", selection: $settings.mode) {
+                    Text("Match system").tag(Mode.system)
+                    Text("Light").tag(Mode.light)
+                    Text("Dark").tag(Mode.dark)
+                }
             }
             Section("Music") {
                 Toggle(isOn: $settings.liveWaves) {
@@ -75,6 +99,14 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 460, height: 640)
+    }
+
+    private var styleNote: String {
+        switch settings.look {
+        case .automatic: return "Liquid Glass, or solid while Reduce Transparency is on in System Settings."
+        case .glass: return "How clear it looks follows Appearance in System Settings."
+        case .solid: return "Plain black or white."
+        }
     }
 
     private var waveStatus: String {
