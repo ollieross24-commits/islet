@@ -42,7 +42,7 @@ final class LockScreenController {
     private func show(aboveLock: Bool) {
         guard let screen = NSScreen.screens.first else { return }
         window?.orderOut(nil)
-        let size = NSSize(width: 420, height: 270)
+        let size = NSSize(width: 420, height: 300)
         let panel = NotchPanel(size: size)
         panel.contentView = FirstClickHostingView(rootView: LockScreenView(model: model))
         panel.level = .screenSaver
@@ -52,7 +52,7 @@ final class LockScreenController {
         panel.orderFrontRegardless()
         if aboveLock { LockScreenSpace.shared.add(panel) }
         window = panel
-        withAnimation(.spring(response: 0.6, dampingFraction: 0.82).delay(0.15)) { model.isVisible = true }
+        withAnimation(.smooth(duration: 0.5).delay(0.15)) { model.isVisible = true }
     }
 
     private func hide() {

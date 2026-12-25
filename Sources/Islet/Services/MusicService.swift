@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import CoreImage
 import NotchCore
 
 /// Reads and controls whatever app the Mac says is playing.
@@ -100,11 +101,11 @@ final class MusicService: ObservableObject {
     }
 
     /// Fills in made-up content for screenshots.
-    func loadDemo(_ track: NowPlayingTrack, artwork: NSImage) {
+    func loadDemo(_ track: NowPlayingTrack?, artwork: NSImage?) {
         self.track = track
         self.artwork = artwork
-        backdrop = artwork.colorWash
-        tint = artwork.vividColor ?? .white
+        backdrop = artwork?.colorWash
+        tint = artwork?.vividColor ?? .white
     }
 
     func send(_ command: Command) {
@@ -155,15 +156,19 @@ final class MusicService: ObservableObject {
 }
 
 extension NSImage {
-    /// A tiny copy; stretched back up with smoothing it becomes a cheap, very soft blur.
+    /// A small, heavily blurred copy. It is stretched back up where it is shown.
     var colorWash: NSImage? {
+        let side = 64
         guard let source = cgImage(forProposedRect: nil, context: nil, hints: nil),
-              let context = CGContext(data: nil, width: 5, height: 5, bitsPerComponent: 8, bytesPerRow: 0,
+              let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
                                       space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        context.interpolationQuality = .high
-        context.draw(source, in: CGRect(x: 0, y: 0, width: 5, height: 5))
-        return context.makeImage().map { NSImage(cgImage: $0, size: NSSize(width: 5, height: 5)) }
+        context.interpolationQuality = .medium
+        context.draw(source, in: CGRect(x: 0, y: 0, width: side, height: side))
+        guard let small = context.makeImage().map(CIImage.init(cgImage:)) else { return nil }
+        let blurred = small.clampedToExtent().applyingGaussianBlur(sigma: 14)
+        return CIContext().createCGImage(blurred, from: small.extent)
+            .map { NSImage(cgImage: $0, size: NSSize(width: side, height: side)) }
     }
 
     /// The most colourful part of the picture, brightened enough to read on black.

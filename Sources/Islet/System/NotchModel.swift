@@ -36,8 +36,8 @@ final class NotchModel: ObservableObject {
     var openSettings: () -> Void = {}
     var previewLockScreen: () -> Void = {}
 
-    static let openSpring = Animation.spring(response: 0.42, dampingFraction: 0.78)
-    static let closeSpring = Animation.spring(response: 0.38, dampingFraction: 0.92)
+    static var openSpring: Animation { Motion.isReduced ? .easeOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.82) }
+    static var closeSpring: Animation { Motion.isReduced ? .easeOut(duration: 0.2) : .spring(response: 0.38, dampingFraction: 0.92) }
 
     private var hudWork: DispatchWorkItem?
     private var peekWork: DispatchWorkItem?

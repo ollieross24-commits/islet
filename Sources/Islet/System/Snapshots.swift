@@ -55,9 +55,21 @@ enum Snapshots {
         model.open(.tools)
         capture("10-tools", folder)
 
+        services.timer.start(minutes: 15)
+        let keepsHistory = services.settings.clipboardHistory
+        services.settings.clipboardHistory = true
+        services.clipboard.loadDemo(["https://developer.apple.com/design", "Dinner at 6:30, the place by the harbour",
+                                     "ffmpeg -i in.mov out.mp4"])
+        capture("13-tools-active", folder)
+        services.timer.cancel()
+        services.settings.clipboardHistory = keepsHistory
+
         let lock = LockScreenModel()
         lock.isVisible = true
         capture("11-lock-screen", folder, size: CGSize(width: 760, height: 320), view: AnyView(LockScreenView(model: lock)))
+        services.music.loadDemo(nil, artwork: nil)
+        model.open(.home)
+        capture("14-nothing-playing", folder)
         capture("12-settings", folder, size: CGSize(width: 460, height: 640), view: AnyView(SettingsView()))
     }
 
@@ -107,15 +119,10 @@ private struct IconView: View {
         GeometryReader { geometry in
             let side = geometry.size.width, tile = side * 0.82
             ZStack(alignment: .top) {
-                LinearGradient(colors: [Color(red: 0.98, green: 0.62, blue: 0.45), Color(red: 0.35, green: 0.3, blue: 0.75)],
-                               startPoint: .top, endPoint: .bottom)
+                Color(red: 0.93, green: 0.42, blue: 0.29)
                 NotchShape(top: tile * 0.05, bottom: tile * 0.14).fill(.black).frame(width: tile * 0.66, height: tile * 0.36)
-                HStack(spacing: tile * 0.035) {
-                    ForEach(Array([0.09, 0.17, 0.12, 0.2, 0.08].enumerated()), id: \.offset) { _, height in
-                        Capsule().fill(.white).frame(width: tile * 0.04, height: tile * height)
-                    }
-                }
-                .frame(height: tile * 0.34)
+                WaveMark().foregroundStyle(.white).frame(width: tile * 0.32, height: tile * 0.2)
+                    .frame(height: tile * 0.36)
             }
             .frame(width: tile, height: tile)
             .clipShape(RoundedRectangle(cornerRadius: tile * 0.225, style: .continuous))

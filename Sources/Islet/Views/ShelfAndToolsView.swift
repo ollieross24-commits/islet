@@ -8,24 +8,28 @@ struct ShelfView: View {
 
     var body: some View {
         if shelf.files.isEmpty {
-            VStack(spacing: 6) {
-                Image(systemName: "tray.and.arrow.down.fill").font(.system(size: 26, weight: .medium))
-                    .foregroundStyle(.white.opacity(model.isDropTarget ? 0.9 : 0.35))
-                    .symbolEffect(.bounce, value: model.isDropTarget)
-                Text(model.isDropTarget ? "Let go to keep it here" : "Drag files here").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
-                Text("They wait on the shelf until you drag them out or AirDrop them.")
-                    .font(.system(size: 12)).foregroundStyle(.white.opacity(0.55))
+            VStack(spacing: 4) {
+                Image(systemName: "tray.and.arrow.down.fill").font(.system(size: 24, weight: .medium))
+                    .foregroundStyle(model.isDropTarget ? Ink.primary : Ink.muted)
+                    .padding(.bottom, 8)
+                Text(model.isDropTarget ? "Let go to keep it here" : "Drag files here").font(.islandTitle).foregroundStyle(Ink.primary)
+                Text("They wait on the shelf until you drag them out or AirDrop them")
+                    .font(.islandBody).foregroundStyle(Ink.secondary)
             }
+            .frame(height: OpenView.contentHeight)
         } else {
-            VStack(spacing: 6) {
+            VStack(spacing: 0) {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
                         ForEach(shelf.files, id: \.self) { ShelfItemView(url: $0) }
                     }
                 }
-                HStack {
+                // Puts the first icon, not its hover area, on the left margin.
+                .padding(.horizontal, -16)
+                Spacer(minLength: 0)
+                HStack(spacing: 8) {
                     Text(shelf.files.count == 1 ? "1 file" : "\(shelf.files.count) files")
-                        .font(.system(size: 12)).foregroundStyle(.white.opacity(0.55))
+                        .font(.islandBody).foregroundStyle(Ink.secondary)
                     Spacer()
                     Button("Clear") { shelf.clear() }.buttonStyle(PillStyle())
                     Button("AirDrop") {
@@ -35,6 +39,7 @@ struct ShelfView: View {
                     .buttonStyle(PillStyle(isOn: true))
                 }
             }
+            .frame(height: OpenView.contentHeight)
         }
     }
 }
@@ -46,10 +51,10 @@ struct ShelfItemView: View {
     var body: some View {
         VStack(spacing: 4) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 52, height: 52)
-            Text(url.lastPathComponent).font(.system(size: 11)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).truncationMode(.middle)
+            Text(url.lastPathComponent).font(.islandCaption).foregroundStyle(Ink.primary).lineLimit(1).truncationMode(.middle).padding(.horizontal, 4)
         }
         .frame(width: 84, height: 88)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(isHovered ? 0.12 : 0)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Ink.fill.opacity(isHovered ? 1 : 0)))
         .overlay(alignment: .topTrailing) {
             if isHovered {
                 Button { Services.shared.shelf.remove(url) } label: {
@@ -61,7 +66,7 @@ struct ShelfItemView: View {
                 .accessibilityLabel("Remove \(url.lastPathComponent)")
             }
         }
-        .onHover { hovering in withAnimation(.easeOut(duration: 0.15)) { isHovered = hovering } }
+        .onHover { hovering in withAnimation(Motion.feedback) { isHovered = hovering } }
         .onTapGesture(count: 2) { NSWorkspace.shared.open(url) }
         .onDrag { NSItemProvider(contentsOf: url) ?? NSItemProvider() }
     }
@@ -76,71 +81,85 @@ struct ToolsView: View {
     @State private var showsMirror = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 22) {
-            VStack(alignment: .leading, spacing: 10) {
-                heading("Timer")
-                if let end = timer.endDate {
-                    Text(timerInterval: Date()...max(end, Date()), countsDown: true)
-                        .font(.system(size: 28, weight: .semibold).monospacedDigit()).foregroundStyle(.orange)
-                    Button("Cancel") { timer.cancel() }.buttonStyle(PillStyle())
-                } else {
-                    HStack(spacing: 6) {
-                        ForEach([5, 15, 25], id: \.self) { minutes in
-                            Button("\(minutes)m") { timer.start(minutes: minutes) }.buttonStyle(PillStyle())
-                        }
-                    }
-                }
-                Spacer(minLength: 0)
-                Button { awake.toggle() } label: {
-                    Label(awake.isOn ? "Staying awake" : "Keep awake", systemImage: awake.isOn ? "cup.and.saucer.fill" : "cup.and.saucer")
-                }
-                .buttonStyle(PillStyle(isOn: awake.isOn))
-            }
-            .frame(width: 174, alignment: .leading)
-
-            VStack(alignment: .leading, spacing: 6) {
-                heading("Copied")
-                if !settings.clipboardHistory {
-                    Text("Keep the last few things you copied. Nothing is saved to disk.")
-                        .font(.system(size: 12)).foregroundStyle(.white.opacity(0.55)).fixedSize(horizontal: false, vertical: true)
-                    Button("Turn on") { settings.clipboardHistory = true }.buttonStyle(PillStyle())
-                } else if clipboard.items.isEmpty {
-                    Text("Text you copy will appear here.").font(.system(size: 12)).foregroundStyle(.white.opacity(0.55))
-                } else {
-                    ScrollView(showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            ForEach(clipboard.items, id: \.self) { ClipboardRow(text: $0) }
-                        }
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-
-            VStack(spacing: 8) {
-                if showsMirror {
-                    MirrorView()
-                        .frame(width: 124, height: 92)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                } else {
-                    HStack(spacing: 14) {
-                        Gauge(label: "CPU", value: stats.cpu)
-                        Gauge(label: "Memory", value: stats.memory)
-                    }
-                    .frame(height: 92)
-                }
-                Spacer(minLength: 0)
-                Button { withAnimation(NotchModel.closeSpring) { showsMirror.toggle() } } label: {
-                    Label(showsMirror ? "Close mirror" : "Mirror", systemImage: "camera.fill")
-                }
-                .buttonStyle(PillStyle(isOn: showsMirror))
-            }
-            .frame(width: 134)
+        HStack(alignment: .top, spacing: 24) {
+            timerColumn.frame(width: OpenView.sideColumn, alignment: .leading)
+            clipboardColumn.frame(maxWidth: .infinity, alignment: .leading)
+            macColumn.frame(width: OpenView.sideColumn, alignment: .leading)
         }
-        .padding(.top, 8)
+        .frame(height: OpenView.contentHeight)
+    }
+
+    private var timerColumn: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            heading("Timer")
+            if let end = timer.endDate {
+                HStack {
+                    Text(timerInterval: Date()...max(end, Date()), countsDown: true)
+                        .font(.islandFigure).foregroundStyle(.orange)
+                    Spacer(minLength: 8)
+                    Button("Cancel") { timer.cancel() }.buttonStyle(PillStyle())
+                }
+            } else {
+                HStack(spacing: 8) {
+                    ForEach([5, 15, 25], id: \.self) { minutes in
+                        Button("\(minutes)m") { timer.start(minutes: minutes) }.buttonStyle(PillStyle())
+                            .accessibilityLabel("\(minutes) minutes")
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            Button { awake.toggle() } label: {
+                Label(awake.isOn ? "Staying awake" : "Keep awake", systemImage: awake.isOn ? "cup.and.saucer.fill" : "cup.and.saucer")
+            }
+            .buttonStyle(PillStyle(isOn: awake.isOn))
+        }
+    }
+
+    private var clipboardColumn: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            heading("Copied")
+            if !settings.clipboardHistory {
+                Text("Keep the last few things you copied. Nothing is saved to disk.")
+                    .font(.islandBody).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button("Turn on") { settings.clipboardHistory = true }.buttonStyle(PillStyle())
+            } else if clipboard.items.isEmpty {
+                Text("Text you copy will appear here").font(.islandBody).foregroundStyle(Ink.secondary)
+            } else {
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(clipboard.items, id: \.self) { ClipboardRow(text: $0) }
+                    }
+                }
+                // Lines the text, not its hover area, up with the heading.
+                .padding(.horizontal, -8)
+            }
+        }
+    }
+
+    private var macColumn: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if showsMirror {
+                MirrorView()
+                    .frame(height: 96)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            } else {
+                heading("This Mac")
+                VStack(spacing: 12) {
+                    LoadRow(label: "CPU", value: stats.cpu)
+                    LoadRow(label: "Memory", value: stats.memory)
+                }
+            }
+            Spacer(minLength: 0)
+            Button { withAnimation(NotchModel.closeSpring) { showsMirror.toggle() } } label: {
+                Label(showsMirror ? "Close mirror" : "Mirror", systemImage: "camera.fill")
+            }
+            .buttonStyle(PillStyle(isOn: showsMirror))
+        }
     }
 
     private func heading(_ text: String) -> some View {
-        Text(text).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+        Text(text).font(.islandLabel).foregroundStyle(Ink.primary).frame(height: 16)
     }
 }
 
@@ -160,38 +179,39 @@ struct ClipboardRow: View {
                 Spacer(minLength: 4)
                 Image(systemName: isCopied ? "checkmark" : "doc.on.doc").opacity(isHovered || isCopied ? 0.8 : 0)
             }
-            .font(.system(size: 12))
-            .foregroundStyle(.white.opacity(0.85))
+            .font(.islandBody)
+            .foregroundStyle(Ink.primary)
             .padding(.horizontal, 8)
-            .frame(height: 25)
-            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.white.opacity(isHovered ? 0.12 : 0)))
+            .frame(height: 28)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Ink.fill.opacity(isHovered ? 1 : 0)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.leading, -8)
-        .onHover { isHovered = $0 }
+        .onHover { hovering in withAnimation(Motion.feedback) { isHovered = hovering } }
     }
 }
 
-struct Gauge: View {
+struct LoadRow: View {
     let label: String
     let value: Double
 
     var body: some View {
-        VStack(spacing: 7) {
-            ZStack {
-                Circle().stroke(.white.opacity(0.15), lineWidth: 5)
-                Circle().trim(from: 0, to: max(0.01, value))
-                    .stroke(value > 0.85 ? Color.red : .white, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text("\(Int((value * 100).rounded()))").font(.system(size: 14, weight: .semibold).monospacedDigit())
-                    .contentTransition(.numericText()).foregroundStyle(.white)
+        VStack(spacing: 4) {
+            HStack {
+                Text(label).font(.islandBody).foregroundStyle(Ink.secondary)
+                Spacer(minLength: 8)
+                Text("\(Int((value * 100).rounded()))%").font(.islandLabel.monospacedDigit())
+                    .contentTransition(.numericText()).foregroundStyle(Ink.primary)
             }
-            .frame(width: 50, height: 50)
-            Text(label).font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+            Capsule().fill(Ink.track).frame(height: 4).overlay(alignment: .leading) {
+                GeometryReader { geometry in
+                    Capsule().fill(value > 0.85 ? Color.red : Ink.primary)
+                        .frame(width: max(4, geometry.size.width * min(1, value)))
+                }
+            }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label) \(Int(value * 100)) percent")
+        .accessibilityLabel("\(label) \(Int((value * 100).rounded())) percent")
     }
 }
 

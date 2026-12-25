@@ -23,7 +23,7 @@ struct SettingsView: View {
                 Slider(value: $settings.idleWidth, in: 120...300) { Text("Width") }
                 Toggle("Open when the pointer is over it", isOn: $settings.openOnHover)
                 Toggle("Hide while an app is full screen", isOn: $settings.hideInFullScreen)
-                Toggle("Trackpad taps", isOn: $settings.haptics)
+                Toggle("Haptic feedback on the trackpad", isOn: $settings.haptics)
             }
             Section("Music") {
                 Toggle(isOn: $settings.liveWaves) {
