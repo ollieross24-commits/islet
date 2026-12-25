@@ -39,7 +39,7 @@ final class UpdateService: ObservableObject {
             guard let app = try UpdateInstaller.prepareSignedCopyOfSelf() else { return false }
             return restart(into: app, build: build)
         } catch {
-            NSLog("Islet could not sign itself: \(error)")
+            UpdateInstaller.log("Could not sign itself: \(error)")
             return false
         }
     }

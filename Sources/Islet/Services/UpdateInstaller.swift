@@ -37,7 +37,7 @@ enum UpdateInstaller {
         }
         try run("/usr/bin/codesign", "--verify", "--deep", "--strict", app.path)
         // Without the local certificate the update still works; macOS just asks for permissions again.
-        do { try sign(app) } catch { NSLog("Islet could not sign the update: \(error)") }
+        do { try sign(app) } catch { log("Could not sign the update: \(error)") }
         try run("/usr/bin/codesign", "--verify", "--deep", "--strict", app.path)
         return app
     }
@@ -103,6 +103,11 @@ enum UpdateInstaller {
 
     private static func sign(_ app: URL) throws {
         let (keychain, certificate) = try identity()
+        // codesign only finds a certificate in a keychain on the user's search list, so ours is listed while signing.
+        let listed = try run("/usr/bin/security", "list-keychains", "-d", "user").split(separator: "\n")
+            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \"")) }.filter { !$0.isEmpty && $0 != keychain }
+        try run("/usr/bin/security", ["list-keychains", "-d", "user", "-s"] + listed + [keychain])
+        defer { _ = try? run("/usr/bin/security", ["list-keychains", "-d", "user", "-s"] + listed) }
         for path in [app.appendingPathComponent("Contents/Frameworks/MediaRemoteAdapter.framework").path, app.path] {
             try run("/usr/bin/codesign", "--force", "--timestamp=none", "--sign", certificate, "--keychain", keychain, path)
         }
@@ -164,6 +169,11 @@ enum UpdateInstaller {
 
     // MARK: Helpers
 
+    /// Keeps the last problem in update.log, next to the staged update.
+    static func log(_ text: String) {
+        try? "\(Date()) \(text)\n".write(to: folder.appendingPathComponent("update.log"), atomically: true, encoding: .utf8)
+    }
+
     static func writePrivate(_ text: String, to file: URL) throws {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: file)
@@ -183,7 +193,10 @@ enum UpdateInstaller {
     }
 
     @discardableResult
-    private static func run(_ tool: String, _ arguments: String...) throws -> String {
+    private static func run(_ tool: String, _ arguments: String...) throws -> String { try run(tool, arguments) }
+
+    @discardableResult
+    private static func run(_ tool: String, _ arguments: [String]) throws -> String {
         let process = Process(), pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: tool)
         process.arguments = arguments

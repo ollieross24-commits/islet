@@ -9,8 +9,8 @@ support="$HOME/Library/Application Support/Islet"
 version() { plutil -extract CFBundleVersion raw "$app/Contents/Info.plist"; }
 requirement() { codesign -d -r- "$app" 2>&1 | grep designated; }
 fail() {
-    echo "FAILED: $1"; codesign -dvv "$app" 2>&1; ls -laR "$support" | head -40
-    log show --last 5m --style compact --predicate 'process == "Islet" AND eventMessage CONTAINS "Islet could not"' | tail -5
+    echo "FAILED: $1"; codesign -dvv "$app" 2>&1; ls -la "$support" "$support/Signing"
+    cat "$support/update.log"
     exit 1
 }
 quit() { osascript -e 'tell application id "app.islet.notch" to quit' 2>/dev/null; sleep 2; pkill -x Islet; sleep 1; }
