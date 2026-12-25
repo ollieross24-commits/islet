@@ -76,6 +76,17 @@ final class SpectrumTests: XCTestCase {
         XCTAssertGreaterThan(run(frequency: 440, seconds: 12, amplitude: 0.01).max()!, 0.5)
     }
 
+    func testWideWaveKeepsBassInTheMiddleAndStaysInRange() {
+        let bass: [Float] = [1, 0.4, 0.1, 0, 0, 0]
+        for step in 0..<300 {
+            let bars = (0..<17).map { WideWave.level(bar: $0, of: 17, bands: bass, time: Double(step) * 0.05) }
+            XCTAssertTrue(bars.allSatisfy { (0...1).contains($0) })
+            XCTAssertGreaterThan(bars[8], bars[0])
+            XCTAssertGreaterThan(bars[8], bars[16])
+        }
+        XCTAssertEqual(WideWave.level(bar: 3, of: 17, bands: Array(repeating: 0, count: 6), time: 1), 0)
+    }
+
     func testSimulatedWaveStaysInRange() {
         for step in 0..<2_000 {
             let level = SimulatedWave.level(bar: step % 6, time: Double(step) * 0.03)

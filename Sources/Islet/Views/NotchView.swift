@@ -37,7 +37,7 @@ struct NotchView: View {
     private func content(_ state: NotchPresentation) -> some View {
         switch state {
         case .idle:
-            Color.clear
+            RestingView().transition(.notch)
         case .live:
             LiveView(namespace: namespace).transition(.notch)
         case .peek:
@@ -46,6 +46,21 @@ struct NotchView: View {
             if let hud = model.hud { HUDView(hud: hud).transition(.notch) }
         case .open:
             OpenView(namespace: namespace).transition(.notch)
+        }
+    }
+}
+
+/// Closed, with nothing going on.
+struct RestingView: View {
+    @ObservedObject var settings = Services.shared.settings
+
+    var body: some View {
+        if settings.clockInNotch {
+            TimelineView(.everyMinute) { timeline in
+                Text(timeline.date, format: .dateTime.hour().minute())
+                    .font(.islandLabel.monospacedDigit()).foregroundStyle(Ink.primary).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
@@ -62,33 +77,51 @@ struct LiveView: View {
         let height = model.layout.closedHeight
         HStack(spacing: 8) {
             if let track = music.track {
-                Artwork(image: music.artwork, size: height - 8, radius: 5)
+                Artwork(image: music.artwork, size: height - 6, radius: 5)
                     .matchedGeometryEffect(id: "art", in: namespace)
-                Group {
-                    if settings.titleInNotch {
-                        Text(track.title).font(.islandCaption.weight(.medium)).foregroundStyle(Ink.primary).lineLimit(1)
-                    }
+                if settings.titleInNotch {
+                    song(track).frame(maxWidth: .infinity, alignment: .leading)
+                } else if timer.endDate != nil {
+                    Spacer(minLength: 0)
                 }
-                .frame(maxWidth: .infinity)
             } else {
-                Image(systemName: "timer").font(.islandLabel).foregroundStyle(Ink.timer)
-                Spacer()
+                Image(systemName: "timer").font(.islandLabel).foregroundStyle(Ink.timer).padding(.leading, 4)
+                Spacer(minLength: 0)
             }
             if let end = timer.endDate {
                 Text(timerInterval: Date()...max(end, Date()), countsDown: true)
-                    .font(.islandCaption.weight(.medium).monospacedDigit())
+                    .font(.islandLabel.monospacedDigit())
                     .foregroundStyle(Ink.timer)
                     .multilineTextAlignment(.trailing)
-                    .frame(width: 44, alignment: .trailing)
+                    .frame(width: 48, alignment: .trailing)
             } else if let track = music.track {
-                WaveView(isPlaying: track.isPlaying, tint: Color(nsColor: music.tint))
-                    .frame(width: 22, height: height - 10)
+                WaveView(isPlaying: track.isPlaying, tint: Color(nsColor: music.tint), isWide: true)
+                    // Without the song's name the wave gets the whole notch.
+                    .frame(width: settings.titleInNotch ? 76 : nil, height: height - 6)
                     .matchedGeometryEffect(id: "wave", in: namespace)
             }
         }
-        .padding(.leading, 8)
+        .padding(.leading, 6)
         .padding(.trailing, 12)
         .frame(height: height)
+    }
+
+    /// The artist joins in only when there is room for all of it.
+    private func song(_ track: NowPlayingTrack) -> some View {
+        let title = Text(track.title).font(.islandLabel).foregroundStyle(Ink.primary)
+        return ViewThatFits(in: .horizontal) {
+            if !track.artist.isEmpty {
+                HStack(spacing: 6) {
+                    title
+                    Text(track.artist).font(.islandBody).foregroundStyle(Ink.secondary)
+                }
+            }
+            title
+        }
+        .lineLimit(1)
+        .id(track.identity)
+        .transition(.opacity)
+        .animation(Motion.change, value: track.identity)
     }
 }
 
@@ -106,8 +139,8 @@ struct PeekView: View {
             }
             .lineLimit(1)
             Spacer(minLength: 0)
-            WaveView(isPlaying: music.track?.isPlaying == true, tint: Color(nsColor: music.tint))
-                .frame(width: 26, height: 24)
+            WaveView(isPlaying: music.track?.isPlaying == true, tint: Color(nsColor: music.tint), isWide: true)
+                .frame(width: 76, height: 28)
                 .matchedGeometryEffect(id: "wave", in: namespace)
         }
         .padding(.leading, 12)

@@ -21,6 +21,7 @@ struct SettingsView: View {
                         }
                     }
                 Slider(value: $settings.idleWidth, in: 120...300) { Text("Width") }
+                Toggle("Show the time when nothing is playing", isOn: $settings.clockInNotch)
                 Toggle("Open when the pointer is over it", isOn: $settings.openOnHover)
                 Toggle("Hide while an app is full screen", isOn: $settings.hideInFullScreen)
                 Toggle("Haptic feedback on the trackpad", isOn: $settings.haptics)
@@ -57,7 +58,7 @@ struct SettingsView: View {
                 if settings.liveWaves, audio.status == .waiting || audio.status == .failed {
                     Button("Open sound permissions") { openPrivacy("Privacy_AudioCapture") }
                 }
-                Toggle("Show the song title in the closed notch", isOn: $settings.titleInNotch)
+                Toggle("Show the song and artist in the closed notch", isOn: $settings.titleInNotch)
                 Toggle("Show each new song for a moment", isOn: $settings.songPeek)
                 Toggle(isOn: $settings.lyrics) {
                     Text("Lyrics")

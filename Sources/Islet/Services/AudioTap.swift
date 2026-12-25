@@ -35,10 +35,10 @@ final class AudioTap: ObservableObject {
             return heard
         }
 
-        func bar(_ index: Int) -> Float {
+        var all: [Float] {
             lock.lock()
             defer { lock.unlock() }
-            return bars[index % bars.count]
+            return bars
         }
     }
 

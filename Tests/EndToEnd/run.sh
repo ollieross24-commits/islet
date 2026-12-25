@@ -69,7 +69,8 @@ look glass-dark glass dark
 look solid-light solid light
 look solid-dark solid dark
 pgrep -x Islet || { echo "Islet is not running"; exit 1; }
-pkill -x Player; sleep 1
+pkill -x Player; sleep 6; shot look-resting-solid-dark
+look resting-glass automatic system
 osascript -e 'tell application id "app.islet.notch" to quit' || pkill -x Islet
 sleep 1; pgrep -fl mediaremote-adapter && { echo "helper left behind"; exit 1; }
 exit 0

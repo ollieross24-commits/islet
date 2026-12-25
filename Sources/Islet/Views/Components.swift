@@ -41,7 +41,8 @@ struct NotchShape: Shape {
 struct WaveView: View {
     var isPlaying: Bool
     var tint: Color
-    var bars = 5
+    /// Fills the whole width with thin bars instead of drawing the five of the mark.
+    var isWide = false
     var spacing: CGFloat = 2.2
     @State private var isSettled = true
 
@@ -49,15 +50,18 @@ struct WaveView: View {
         let levels = Services.shared.audio.levels
         TimelineView(.animation(minimumInterval: 1 / 30, paused: isSettled && !isPlaying)) { timeline in
             Canvas { context, size in
+                // An odd number of bars, so one sits in the middle.
+                let bars = isWide ? max(5, Int((size.width + spacing) / (2.2 + spacing) - 1) / 2 * 2 + 1) : 5
                 let width = (size.width - spacing * CGFloat(bars - 1)) / CGFloat(bars)
                 let time = timeline.date.timeIntervalSinceReferenceDate
+                let bands = !isPlaying ? Array(repeating: 0, count: 6)
+                    : levels.hasHeardSound ? levels.all : (0..<6).map { SimulatedWave.level(bar: $0, time: time) }
                 for bar in 0..<bars {
                     // Put the bass in the middle so the shape reads as a waveform.
-                    let band = bars <= 6 ? [2, 0, 1, 3, 4, 5][bar] : abs(bar - bars / 2) * 6 / (bars / 2 + 1)
-                    let level = !isPlaying ? 0 : levels.hasHeardSound ? levels.bar(band) : SimulatedWave.level(bar: bar, time: time)
+                    let level = isWide ? WideWave.level(bar: bar, of: bars, bands: bands, time: time) : bands[[2, 0, 1, 3, 4][bar]]
                     let height = max(width, CGFloat(level) * size.height)
                     let rect = CGRect(x: CGFloat(bar) * (width + spacing), y: (size.height - height) / 2, width: width, height: height)
-                    context.fill(Path(roundedRect: rect, cornerRadius: width / 2), with: .color(tint))
+                    context.fill(Path(roundedRect: rect, cornerRadius: width / 2), with: .color(isWide ? tint.opacity(0.55 + 0.45 * Double(level)) : tint))
                 }
             }
         }
