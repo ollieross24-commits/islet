@@ -50,8 +50,8 @@ struct LockScreenView: View {
             ZStack {
                 Color.black.opacity(0.62)
                 // A soft wash of the album art, since the lock screen can't be blurred from here.
-                if let artwork = music.artwork {
-                    Image(nsImage: artwork).resizable().aspectRatio(contentMode: .fill).blur(radius: 50).opacity(0.4)
+                if let backdrop = music.backdrop {
+                    Image(nsImage: backdrop).resizable().interpolation(.high).opacity(0.4)
                 }
             }
         }

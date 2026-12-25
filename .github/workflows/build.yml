@@ -18,16 +18,8 @@ jobs:
           /usr/bin/perl "$app/Resources/mediaremote-adapter.pl" "$app/Frameworks/MediaRemoteAdapter.framework" get
       - name: Render every state
         run: dist/Islet.app/Contents/MacOS/Islet --snapshot dist/snapshots
-      - name: Launch and take screenshots
-        run: |
-          open dist/Islet.app
-          sleep 8
-          pgrep -x Islet
-          screencapture -x dist/snapshots/desktop.png || true
-          sleep 20
-          pgrep -x Islet
-          ps -o %cpu,rss,command -p "$(pgrep -x Islet)"
-          pkill -x Islet
+      - name: Drive the real app
+        run: Tests/EndToEnd/run.sh
       - run: ditto -c -k --keepParent dist/Islet.app dist/Islet.zip
       - run: ditto -c -k dist/snapshots dist/snapshots.zip
       - name: Publish the download

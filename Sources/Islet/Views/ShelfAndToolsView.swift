@@ -128,6 +128,7 @@ struct ToolsView: View {
                     }
                     .frame(height: 92)
                 }
+                Spacer(minLength: 0)
                 Button { withAnimation(NotchModel.closeSpring) { showsMirror.toggle() } } label: {
                     Label(showsMirror ? "Close mirror" : "Mirror", systemImage: "camera.fill")
                 }

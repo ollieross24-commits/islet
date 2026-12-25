@@ -7,6 +7,8 @@ import NotchCore
 final class MusicService: ObservableObject {
     @Published private(set) var track: NowPlayingTrack?
     @Published private(set) var artwork: NSImage?
+    /// The artwork blurred into a colour wash.
+    @Published private(set) var backdrop: NSImage?
     @Published private(set) var tint: NSColor = .white
     let songChanged = PassthroughSubject<NowPlayingTrack, Never>()
 
@@ -90,6 +92,7 @@ final class MusicService: ObservableObject {
                 .flatMap { Data(base64Encoded: $0, options: .ignoreUnknownCharacters) }
                 .flatMap { NSImage(data: $0) }
             artwork = image
+            backdrop = image?.colorWash
             tint = image?.vividColor ?? .white
         }
         track = new
@@ -100,6 +103,7 @@ final class MusicService: ObservableObject {
     func loadDemo(_ track: NowPlayingTrack, artwork: NSImage) {
         self.track = track
         self.artwork = artwork
+        backdrop = artwork.colorWash
         tint = artwork.vividColor ?? .white
     }
 
@@ -151,6 +155,17 @@ final class MusicService: ObservableObject {
 }
 
 extension NSImage {
+    /// A tiny copy; stretched back up with smoothing it becomes a cheap, very soft blur.
+    var colorWash: NSImage? {
+        guard let source = cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let context = CGContext(data: nil, width: 5, height: 5, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(source, in: CGRect(x: 0, y: 0, width: 5, height: 5))
+        return context.makeImage().map { NSImage(cgImage: $0, size: NSSize(width: 5, height: 5)) }
+    }
+
     /// The most colourful part of the picture, brightened enough to read on black.
     var vividColor: NSColor? {
         let side = 16
