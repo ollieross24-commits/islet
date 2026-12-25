@@ -9,7 +9,7 @@ A fake notch for Macs that don't have one. It sits at the top centre of the scre
 
 ## Install
 
-Every push builds the app: open the latest run under Actions and download `Islet`. Or build it on the Mac with `scripts/install.sh`.
+Every push to `main` builds the app: download `Islet.zip` from the `preview` release. Or build it on the Mac with `scripts/install.sh`.
 
 The app is signed only for local use, so the first time macOS blocks it: System Settings, Privacy & Security, Open Anyway.
 

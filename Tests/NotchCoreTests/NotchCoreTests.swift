@@ -23,7 +23,7 @@ final class NowPlayingTests: XCTestCase {
     func testChunksSplitMidLineAndEmptyPayload() throws {
         var stream = NowPlayingStream()
         let data = line(#"{"type":"data","diff":false,"payload":{"title":"Song é","playing":true}}"#)
-        XCTAssertNil(stream.feed(data.prefix(40)))
+        XCTAssertTrue(stream.feed(data.prefix(40)) == nil)
         XCTAssertEqual(try XCTUnwrap(try XCTUnwrap(stream.feed(data.dropFirst(40)))).title, "Song é")
         let cleared = stream.feed(line(#"{"type":"data","diff":false,"payload":{}}"#))
         guard case .some(.none) = cleared else { return XCTFail("expected an explicit nothing-playing update") }
@@ -31,7 +31,7 @@ final class NowPlayingTests: XCTestCase {
 
     func testGarbageIsIgnored() {
         var stream = NowPlayingStream()
-        XCTAssertNil(stream.feed(line("not json")))
+        XCTAssertTrue(stream.feed(line("not json")) == nil)
     }
 
     func testPositionClampsToDuration() {

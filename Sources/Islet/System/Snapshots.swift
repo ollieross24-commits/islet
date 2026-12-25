@@ -61,11 +61,11 @@ enum Snapshots {
         capture("12-settings", folder, size: CGSize(width: 460, height: 640), view: AnyView(SettingsView()))
     }
 
-    private static func capture(_ name: String, _ folder: URL, size: CGSize = CGSize(width: 760, height: 320), view: AnyView = AnyView(NotchView())) {
+    private static func capture(_ name: String, _ folder: URL, size: CGSize = CGSize(width: 760, height: 320), view: AnyView? = nil) {
         let content = ZStack(alignment: .top) {
             LinearGradient(colors: [Color(red: 0.36, green: 0.5, blue: 0.72), Color(red: 0.86, green: 0.62, blue: 0.55)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
-            view
+            view ?? AnyView(NotchView())
         }
         .frame(width: size.width, height: size.height)
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: false)

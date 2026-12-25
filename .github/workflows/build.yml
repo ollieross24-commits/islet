@@ -3,7 +3,7 @@ on:
   push:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-26
@@ -29,10 +29,12 @@ jobs:
           ps -o %cpu,rss,command -p "$(pgrep -x Islet)"
           pkill -x Islet
       - run: ditto -c -k --keepParent dist/Islet.app dist/Islet.zip
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: Islet
-          path: |
-            dist/Islet.zip
-            dist/snapshots
+      - run: ditto -c -k dist/snapshots dist/snapshots.zip
+      - name: Publish the download
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete preview --yes --cleanup-tag || true
+          gh release create preview dist/Islet.zip dist/snapshots.zip --prerelease --target "$GITHUB_SHA" \
+            --title "Islet preview" --notes "Built from $GITHUB_SHA. Download Islet.zip."
