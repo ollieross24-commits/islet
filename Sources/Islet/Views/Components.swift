@@ -1,0 +1,210 @@
+import SwiftUI
+import NotchCore
+
+/// The black shape: concave flares at the top edge, rounded corners at the bottom.
+struct NotchShape: Shape {
+    var top: CGFloat
+    var bottom: CGFloat
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(top, bottom) }
+        set { (top, bottom) = (newValue.first, newValue.second) }
+    }
+
+    /// `rect` is the body; the flares reach `top` points past it on both sides.
+    func path(in rect: CGRect) -> Path {
+        let bottom = min(self.bottom, rect.height / 2, rect.width / 2)
+        // Control points that approximate Apple's continuous corners better than a plain arc.
+        let k: CGFloat = 0.34
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX - top, y: rect.minY))
+        path.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.minY + top), control: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - bottom))
+        path.addCurve(to: CGPoint(x: rect.minX + bottom, y: rect.maxY),
+                      control1: CGPoint(x: rect.minX, y: rect.maxY - bottom * k),
+                      control2: CGPoint(x: rect.minX + bottom * k, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.maxX - bottom, y: rect.maxY))
+        path.addCurve(to: CGPoint(x: rect.maxX, y: rect.maxY - bottom),
+                      control1: CGPoint(x: rect.maxX - bottom * k, y: rect.maxY),
+                      control2: CGPoint(x: rect.maxX, y: rect.maxY - bottom * k))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + top))
+        path.addQuadCurve(to: CGPoint(x: rect.maxX + top, y: rect.minY), control: CGPoint(x: rect.maxX, y: rect.minY))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Bars that follow the music.
+struct WaveView: View {
+    var isPlaying: Bool
+    var tint: Color
+    var bars = 5
+    var spacing: CGFloat = 2.2
+    @State private var isSettled = true
+
+    var body: some View {
+        let levels = Services.shared.audio.levels
+        TimelineView(.animation(minimumInterval: 1 / 40, paused: isSettled && !isPlaying)) { timeline in
+            Canvas { context, size in
+                let width = (size.width - spacing * CGFloat(bars - 1)) / CGFloat(bars)
+                let time = timeline.date.timeIntervalSinceReferenceDate
+                for bar in 0..<bars {
+                    // Put the bass in the middle so the shape reads as a waveform.
+                    let band = bars <= 6 ? [2, 0, 1, 3, 4, 5][bar] : abs(bar - bars / 2) * 6 / (bars / 2 + 1)
+                    let level = !isPlaying ? 0 : levels.hasHeardSound ? levels.bar(band) : SimulatedWave.level(bar: bar, time: time)
+                    let height = max(width, CGFloat(level) * size.height)
+                    let rect = CGRect(x: CGFloat(bar) * (width + spacing), y: (size.height - height) / 2, width: width, height: height)
+                    context.fill(Path(roundedRect: rect, cornerRadius: width / 2), with: .color(tint))
+                }
+            }
+        }
+        .opacity(isPlaying ? 1 : 0.5)
+        .task(id: isPlaying) {
+            if isPlaying { isSettled = false } else {
+                try? await Task.sleep(for: .milliseconds(300))
+                if !Task.isCancelled { isSettled = true }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+struct Artwork: View {
+    let image: NSImage?
+    let size: CGFloat
+    var radius: CGFloat { size < 30 ? 5 : size * 0.16 }
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
+            } else {
+                ZStack {
+                    Color(white: 0.17)
+                    Image(systemName: "music.note").font(.system(size: size * 0.42, weight: .medium)).foregroundStyle(.white.opacity(0.5))
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+/// Shrinks on press and brightens on hover.
+struct IconButton: View {
+    let symbol: String
+    let label: String
+    var size: CGFloat = 15
+    var isActive = true
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size, weight: .semibold))
+                .contentTransition(.symbolEffect(.replace))
+                .foregroundStyle(.white.opacity(isActive ? 1 : 0.45))
+                .frame(width: size * 2.1, height: size * 2.1)
+                .background(Circle().fill(.white.opacity(isHovered ? 0.12 : 0)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressStyle())
+        .onHover { hovering in withAnimation(.easeOut(duration: 0.15)) { isHovered = hovering } }
+        .accessibilityLabel(label)
+        .help(label)
+    }
+}
+
+struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.88 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}
+
+struct Scrubber: View {
+    @ObservedObject var music = Services.shared.music
+    var tint: Color
+    @State private var dragged: Double?
+    @State private var isHovered = false
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
+            let track = music.track
+            let duration = track?.duration ?? 0
+            let progress = dragged ?? track?.progress(at: timeline.date) ?? 0
+            HStack(spacing: 8) {
+                Text(Clock.string(dragged.map { $0 * duration } ?? track?.position(at: timeline.date) ?? 0))
+                    .frame(width: 34, alignment: .leading)
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.18))
+                        Capsule().fill(tint).frame(width: max(5, geometry.size.width * progress))
+                            .animation(dragged == nil ? .linear(duration: 0.5) : nil, value: progress)
+                    }
+                    .frame(height: isHovered || dragged != nil ? 7 : 5)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 0)
+                        .onChanged { dragged = min(1, max(0, $0.location.x / geometry.size.width)) }
+                        .onEnded { _ in
+                            if let dragged, duration > 0 { music.seek(to: dragged * duration) }
+                            dragged = nil
+                        })
+                }
+                .onHover { hovering in withAnimation(.easeOut(duration: 0.15)) { isHovered = hovering } }
+                Text(duration > 0 ? "-" + Clock.string(duration - (dragged.map { $0 * duration } ?? track?.position(at: timeline.date) ?? 0)) : "Live")
+                    .frame(width: 38, alignment: .trailing)
+            }
+            .font(.system(size: 10, weight: .medium).monospacedDigit())
+            .foregroundStyle(.white.opacity(0.55))
+        }
+        .frame(height: 14)
+        .disabled((music.track?.duration ?? 0) == 0)
+    }
+}
+
+/// The current line of the song, sliding up as it changes.
+struct LyricLine: View {
+    @ObservedObject var music = Services.shared.music
+    @ObservedObject var lyrics = Services.shared.lyrics
+    var size: CGFloat = 12
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { timeline in
+            // Slightly early, so the line is there when it is sung.
+            let line = music.track.flatMap { lyrics.lyrics?.text(at: $0.position(at: timeline.date) + 0.25) }
+            ZStack {
+                if let line {
+                    Text(line)
+                        .font(.system(size: size, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.9))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .id(line)
+                        .transition(.asymmetric(insertion: .move(edge: .bottom), removal: .move(edge: .top)).combined(with: .opacity))
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: line)
+        }
+        .frame(height: size * 1.5)
+        .clipped()
+    }
+}
+
+struct BlurFade: ViewModifier {
+    let isActive: Bool
+    func body(content: Content) -> some View {
+        content
+            .blur(radius: isActive ? 10 : 0)
+            .scaleEffect(isActive ? 0.92 : 1, anchor: .top)
+            .opacity(isActive ? 0 : 1)
+    }
+}
+
+extension AnyTransition {
+    static var notch: AnyTransition { .modifier(active: BlurFade(isActive: true), identity: BlurFade(isActive: false)) }
+}

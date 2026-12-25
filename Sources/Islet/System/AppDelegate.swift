@@ -1,0 +1,87 @@
+import AppKit
+import SwiftUI
+
+/// Everything the views read from. Created once.
+@MainActor
+final class Services {
+    static let shared = Services()
+
+    let settings = Settings()
+    let notch = NotchModel()
+    let audio = AudioTap()
+    let music = MusicService()
+    let lyrics = LyricsService()
+    let system = SystemEvents()
+    let battery = BatteryService()
+    let calendar = CalendarService()
+    let weather = WeatherService()
+    let shelf = ShelfService()
+    let clipboard = ClipboardService()
+    let stats = StatsService()
+    let timer = TimerService()
+    let awake = AwakeService()
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var controller: NotchController?
+    private var lockScreen: LockScreenController?
+    private var statusItem: NSStatusItem?
+    private var settingsWindow: NSWindow?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let services = Services.shared
+        controller = NotchController(services: services)
+        lockScreen = LockScreenController(services: services)
+        services.music.start()
+        services.system.start()
+        services.battery.start()
+        services.calendar.start()
+        services.weather.start()
+        services.notch.openSettings = { [weak self] in self?.showSettings() }
+        services.notch.previewLockScreen = { [weak self] in self?.lockScreen?.preview() }
+        addStatusItem()
+        if !services.settings.welcomed {
+            services.settings.welcomed = true
+            showSettings()
+        }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        Services.shared.music.stop()
+        Services.shared.audio.stop()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showSettings()
+        return false
+    }
+
+    private func addStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = NSImage(systemSymbolName: "capsule.tophalf.filled", accessibilityDescription: "Islet")
+            ?? NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "Islet")
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
+        menu.addItem(withTitle: "Preview lock screen player", action: #selector(previewLock), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit Islet", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        item.menu = menu
+        statusItem = item
+    }
+
+    @objc private func previewLock() { lockScreen?.preview() }
+
+    @objc private func showSettings() {
+        if settingsWindow == nil {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
+            window.title = "Islet"
+            window.styleMask = [.titled, .closable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            settingsWindow = window
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+}

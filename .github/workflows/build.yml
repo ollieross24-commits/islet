@@ -1,0 +1,38 @@
+name: Build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+      - run: scripts/build-app.sh
+      - name: Check now playing helper loads
+        run: |
+          app="$PWD/dist/Islet.app/Contents"
+          /usr/bin/perl "$app/Resources/mediaremote-adapter.pl" "$app/Frameworks/MediaRemoteAdapter.framework" get
+      - name: Render every state
+        run: dist/Islet.app/Contents/MacOS/Islet --snapshot dist/snapshots
+      - name: Launch and take screenshots
+        run: |
+          open dist/Islet.app
+          sleep 8
+          pgrep -x Islet
+          screencapture -x dist/snapshots/desktop.png || true
+          sleep 20
+          pgrep -x Islet
+          ps -o %cpu,rss,command -p "$(pgrep -x Islet)"
+          pkill -x Islet
+      - run: ditto -c -k --keepParent dist/Islet.app dist/Islet.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Islet
+          path: |
+            dist/Islet.zip
+            dist/snapshots
