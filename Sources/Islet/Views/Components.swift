@@ -44,7 +44,7 @@ struct WaveView: View {
 
     var body: some View {
         let levels = Services.shared.audio.levels
-        TimelineView(.animation(minimumInterval: 1 / 40, paused: isSettled && !isPlaying)) { timeline in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: isSettled && !isPlaying)) { timeline in
             Canvas { context, size in
                 let width = (size.width - spacing * CGFloat(bars - 1)) / CGFloat(bars)
                 let time = timeline.date.timeIntervalSinceReferenceDate

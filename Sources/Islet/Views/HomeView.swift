@@ -31,7 +31,7 @@ struct PlayerView: View {
                         }
                         .scaleEffect(track.isPlaying ? 1 : 0.92)
                         .animation(.spring(response: 0.45, dampingFraction: 0.7), value: track.isPlaying)
-                        .shadow(color: Color(nsColor: music.tint).opacity(track.isPlaying ? 0.28 : 0), radius: 18)
+                        .shadow(color: Color(nsColor: music.tint).opacity(track.isPlaying && music.artwork != nil ? 0.28 : 0), radius: 18)
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityLabel("Open \(music.sourceName)")
