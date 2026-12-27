@@ -9,7 +9,11 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [xcode-27, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +39,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag=preview
-          [ "$GITHUB_REF" = refs/heads/main ] || tag="preview-${GITHUB_REF_NAME//\//-}"
+          [ "$GITHUB_REF" = refs/heads/main ] || tag="preview-${GITHUB_REF_NAME//\//-}-${{ matrix.os }}"
           gh release delete "$tag" --yes --cleanup-tag || true
           gh release create "$tag" dist/Islet.zip dist/snapshots.zip --prerelease --target "$GITHUB_SHA" \
             --title "Islet $tag build $GITHUB_RUN_NUMBER" --notes "Built from $GITHUB_SHA. Download Islet.zip."
