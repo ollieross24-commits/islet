@@ -44,8 +44,10 @@ struct Stack: View {
 _ = NSApplication.shared
 NSApp.setActivationPolicy(.accessory)
 var panels: [NSPanel] = []
-for (i, type) in [Panel.self, ActivePanel.self].enumerated() {
-    let p = type.init(contentRect: NSRect(x: 20 + i * 500, y: 100, width: 480, height: 560), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+for (i, type) in [false, true].enumerated() {
+    let frame = NSRect(x: 20 + i * 500, y: 100, width: 480, height: 560), style: NSWindow.StyleMask = [.borderless, .nonactivatingPanel]
+    let p: NSPanel = type ? ActivePanel(contentRect: frame, styleMask: style, backing: .buffered, defer: false)
+        : Panel(contentRect: frame, styleMask: style, backing: .buffered, defer: false)
     p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = false; p.level = .statusBar; p.hidesOnDeactivate = false
     if i == 0 { p.contentView = NSHostingView(rootView: Stack(name: "plain")) }
     else { p.contentView = NSHostingView(rootView: Stack(name: "active").environment(\.appearsActive, true)) }
