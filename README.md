@@ -1,6 +1,6 @@
 # Islet
 
-A fake notch for Macs that don't have one. It sits at the top centre of the screen, shows whatever is playing, and opens into widgets when you point at it. Needs macOS 14.2 or later.
+A fake notch for Macs that don't have one. It sits at the top centre of the screen, shows whatever is playing, and opens into widgets when you point at it. Needs macOS 14.2 or later. Its meant to be a free option of the paid notch apps but even better.
 
 - **Music**: any app the Mac reports as playing (Apple Music, Spotify, browsers and so on), with artwork, scrubbing, controls, synced lyrics and sound waves driven by the real audio.
 - **Lock screen**: the same player, with battery and weather.
