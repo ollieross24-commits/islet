@@ -4,14 +4,33 @@ import NotchCore
 
 struct NotchView: View {
     @ObservedObject var model = Services.shared.notch
-    @ObservedObject var music = Services.shared.music
+    @ObservedObject var settings = Services.shared.settings
     @Namespace private var namespace
 
     var body: some View {
+        let showsDrop = model.presentation == .live && settings.clockInNotch
+        GlassGroup(spacing: ClockDrop.gap) {
+            ZStack(alignment: .top) {
+                notch
+                if showsDrop {
+                    ClockDrop(height: model.layout.closedHeight - 4)
+                        .fixedSize()
+                        // Hangs off the notch's right end, whatever its own width is.
+                        .frame(width: 0, alignment: .leading)
+                        .offset(x: model.layout.size(.live).width / 2 + ClockDrop.gap, y: 2)
+                        .transition(.notch)
+                }
+            }
+        }
+        .offset(y: model.isHidden ? -model.layout.size(model.presentation).height - 12 : 0)
+        .frame(width: NotchLayout.canvas.width, height: NotchLayout.canvas.height, alignment: .top)
+    }
+
+    @ViewBuilder
+    private var notch: some View {
         let state = model.presentation
         let size = model.layout.size(state), radii = model.layout.radii(state)
         let shape = NotchShape(top: radii.top, bottom: radii.bottom)
-
         content(state)
             .frame(width: size.width, height: size.height, alignment: .top)
             .clipShape(shape)
@@ -29,8 +48,6 @@ struct NotchView: View {
             Services.shared.shelf.add(providers)
             return true
         }
-        .offset(y: model.isHidden ? -size.height - 12 : 0)
-        .frame(width: NotchLayout.canvas.width, height: NotchLayout.canvas.height, alignment: .top)
     }
 
     @ViewBuilder
@@ -53,15 +70,44 @@ struct NotchView: View {
 /// Closed, with nothing going on.
 struct RestingView: View {
     @ObservedObject var settings = Services.shared.settings
+    @ObservedObject var model = Services.shared.notch
 
     var body: some View {
         if settings.clockInNotch {
-            TimelineView(.everyMinute) { timeline in
-                Text(timeline.date, format: .dateTime.hour().minute())
-                    .font(.islandLabel.monospacedDigit()).foregroundStyle(Ink.primary).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ClockText(size: model.layout.closedHeight * 0.72)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+}
+
+/// The time as iPhone and Mac lock screens write it: San Francisco, no AM or PM.
+struct ClockText: View {
+    let size: CGFloat
+
+    var body: some View {
+        TimelineView(.everyMinute) { timeline in
+            let time = timeline.date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+            Text(time)
+                .font(.system(size: size.rounded(), weight: .semibold))
+                .foregroundStyle(Ink.primary)
+                .lineLimit(1)
+                .contentTransition(.numericText())
+                .animation(Motion.change, value: time)
+                .accessibilityLabel(timeline.date.formatted(date: .omitted, time: .shortened))
+        }
+    }
+}
+
+/// While something plays, the time sits in its own drop beside the notch.
+struct ClockDrop: View {
+    static let gap: CGFloat = 8
+    let height: CGFloat
+
+    var body: some View {
+        ClockText(size: height * 0.72)
+            .padding(.horizontal, height * 0.45)
+            .frame(height: height)
+            .modifier(IslandSurface(Capsule()))
     }
 }
 
@@ -77,7 +123,7 @@ struct LiveView: View {
         let height = model.layout.closedHeight
         HStack(spacing: 8) {
             if let track = music.track {
-                Artwork(image: music.artwork, size: height - 6, radius: 5)
+                Artwork(image: music.artwork, size: height - 6, radius: model.layout.radii(.live).bottom - 3)
                     .matchedGeometryEffect(id: "art", in: namespace)
                 if settings.titleInNotch {
                     song(track).frame(maxWidth: .infinity, alignment: .leading)
@@ -219,6 +265,7 @@ struct OpenView: View {
                     .help(tab.rawValue.capitalized)
                 }
                 Spacer()
+                ClockText(size: 15).padding(.trailing, 8)
                 if let report = weather.report {
                     HStack(spacing: 4) {
                         Image(systemName: report.symbol)

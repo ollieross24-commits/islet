@@ -33,9 +33,9 @@ public struct NotchLayout: Equatable {
     /// Concave flare where the shape meets the top of the screen, and the bottom corner radius.
     public func radii(_ presentation: NotchPresentation) -> (top: Double, bottom: Double) {
         switch presentation {
-        case .idle, .live: return (6, min(11, closedHeight / 2))
-        case .peek, .hud: return (9, 20)
-        case .open: return (14, 30)
+        case .idle, .live: return (6, min(14, closedHeight / 2))
+        case .peek, .hud: return (9, 24)
+        case .open: return (14, 34)
         }
     }
 
