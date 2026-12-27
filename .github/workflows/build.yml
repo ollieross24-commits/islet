@@ -9,11 +9,11 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: swift test
+      - run: sw_vers; xcodebuild -version; swift test
       - run: scripts/build-app.sh
         env:
           BUILD_NUMBER: ${{ github.run_number }}
