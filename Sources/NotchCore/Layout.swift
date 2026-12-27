@@ -23,7 +23,7 @@ public struct NotchLayout: Equatable {
     public func size(_ presentation: NotchPresentation) -> (width: Double, height: Double) {
         switch presentation {
         case .idle: return (idleWidth, closedHeight)
-        case .live: return (idleWidth + (hasMusic ? 130 : 0), closedHeight)
+        case .live: return (idleWidth + (hasMusic ? 100 : 0), closedHeight)
         case .peek: return (max(340, idleWidth + 130), closedHeight + 46)
         case .hud: return (max(310, idleWidth + 92), closedHeight + 30)
         case .open: return (640, closedHeight + 186)
@@ -33,9 +33,9 @@ public struct NotchLayout: Equatable {
     /// Concave flare where the shape meets the top of the screen, and the bottom corner radius.
     public func radii(_ presentation: NotchPresentation) -> (top: Double, bottom: Double) {
         switch presentation {
-        case .idle, .live: return (6, min(11, closedHeight / 2))
-        case .peek, .hud: return (9, 20)
-        case .open: return (14, 30)
+        case .idle, .live: return (6, min(14, closedHeight / 2))
+        case .peek, .hud: return (9, 24)
+        case .open: return (14, 34)
         }
     }
 
@@ -47,6 +47,16 @@ public struct NotchLayout: Equatable {
 }
 
 public enum Clock {
+    /// The time as an iPhone's status bar writes it: 9:41, without AM or PM, or 21:41 where that is the custom.
+    public static func time(_ date: Date, locale: Locale = .autoupdatingCurrent, timeZone: TimeZone = .autoupdatingCurrent) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.timeZone = timeZone
+        let pattern = DateFormatter.dateFormat(fromTemplate: "jmm", options: 0, locale: locale) ?? "HH:mm"
+        formatter.dateFormat = pattern.filter { !"abB".contains($0) }.trimmingCharacters(in: .whitespaces)
+        return formatter.string(from: date)
+    }
+
     /// 3:07, or 1:02:09 past the hour.
     public static func string(_ seconds: Double) -> String {
         guard seconds.isFinite else { return "0:00" }

@@ -5,8 +5,10 @@ import NotchCore
 struct NotchShape: Shape {
     var top: CGFloat
     var bottom: CGFloat
-    /// True when `rect` includes the flares, for effects that may not draw outside their frame.
+    /// True when `rect` includes the flares and the lip, for effects that may not draw outside their frame.
     var includesFlares = false
+    /// How far the surface runs on past the screen's top edge, so the glass has no bright rim there.
+    static let lip: CGFloat = 4
 
     var animatableData: AnimatablePair<CGFloat, CGFloat> {
         get { AnimatablePair(top, bottom) }
@@ -15,12 +17,15 @@ struct NotchShape: Shape {
 
     /// `rect` is the body; the flares reach `top` points past it on both sides.
     func path(in frame: CGRect) -> Path {
-        let rect = includesFlares ? frame.insetBy(dx: top, dy: 0) : frame
+        let lip = includesFlares ? Self.lip : 0
+        let body = frame.insetBy(dx: includesFlares ? top : 0, dy: 0)
+        let rect = CGRect(x: body.minX, y: body.minY + lip, width: body.width, height: body.height - lip)
         let bottom = min(self.bottom, rect.height / 2, rect.width / 2)
         // Control points that approximate Apple's continuous corners better than a plain arc.
         let k: CGFloat = 0.34
         var path = Path()
-        path.move(to: CGPoint(x: rect.minX - top, y: rect.minY))
+        path.move(to: CGPoint(x: rect.minX - top, y: rect.minY - lip))
+        path.addLine(to: CGPoint(x: rect.minX - top, y: rect.minY))
         path.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.minY + top), control: CGPoint(x: rect.minX, y: rect.minY))
         path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - bottom))
         path.addCurve(to: CGPoint(x: rect.minX + bottom, y: rect.maxY),
@@ -32,6 +37,7 @@ struct NotchShape: Shape {
                       control2: CGPoint(x: rect.maxX, y: rect.maxY - bottom * k))
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + top))
         path.addQuadCurve(to: CGPoint(x: rect.maxX + top, y: rect.minY), control: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX + top, y: rect.minY - lip))
         path.closeSubpath()
         return path
     }
@@ -232,5 +238,9 @@ struct BlurFade: ViewModifier {
 }
 
 extension AnyTransition {
+    /// Pulls out of the notch's right end like a drop, and is swallowed again. The glass stretches between the two.
+    static var drop: AnyTransition {
+        Motion.isReduced ? .opacity : .offset(x: -64).combined(with: .scale(scale: 0.5)).combined(with: .opacity)
+    }
     static var notch: AnyTransition { .modifier(active: BlurFade(isActive: true), identity: BlurFade(isActive: false)) }
 }

@@ -59,6 +59,20 @@ enum Ink {
     private static func dynamic(_ dark: NSColor, _ light: NSColor) -> Color { Color(nsColor: .island(dark: dark, light: light)) }
 }
 
+/// Lets neighbouring pieces of glass share what they bend, and flow into each other as they move.
+struct GlassGroup<Content: View>: View {
+    let spacing: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if #available(macOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) { content }
+        } else {
+            content
+        }
+    }
+}
+
 /// Puts a view on Liquid Glass or on a solid surface, whichever the settings and the Mac ask for.
 struct IslandSurface<Outline: Shape>: ViewModifier {
     let shape: Outline

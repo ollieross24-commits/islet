@@ -64,6 +64,8 @@ echo "CPU on glass, closed:"; top -l 3 -s 2 -pid "$(pgrep -x Islet)" -stats pid,
 dark_mac true; sleep 2; shot look-auto-after-dark-closed
 "$work/mouse" 512 10; sleep 1.5; shot look-auto-after-dark-open; "$work/mouse" 500 600
 lock auto-after-dark
+adapter send 2; sleep 7; shot look-paused-shows-the-time
+adapter send 2; for i in 1 2 3 4 5 6; do shot "look-splitting-$i"; done
 dark_mac false
 look glass-dark glass dark
 look solid-light solid light
@@ -71,6 +73,11 @@ look solid-dark solid dark
 pgrep -x Islet || { echo "Islet is not running"; exit 1; }
 pkill -x Player; sleep 6; shot look-resting-solid-dark
 look resting-glass automatic system
+# The time has to be readable whatever is behind it.
+for grey in 0 1; do
+    swift Tests/EndToEnd/wallpaper.swift "$work/grey-$grey.png" $grey; sleep 2
+    shot "look-resting-on-$grey-light"; dark_mac true; sleep 2; shot "look-resting-on-$grey-dark"; dark_mac false
+done
 osascript -e 'tell application id "app.islet.notch" to quit' || pkill -x Islet
 sleep 1; pgrep -fl mediaremote-adapter && { echo "helper left behind"; exit 1; }
 exit 0
