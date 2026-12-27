@@ -9,15 +9,11 @@ permissions:
   contents: write
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [xcode-27, macos-26, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-26
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: sw_vers; xcodebuild -version; swift test
+      - run: swift test
       - run: scripts/build-app.sh
         env:
           BUILD_NUMBER: ${{ github.run_number }}
@@ -30,7 +26,7 @@ jobs:
           dist/Islet.app/Contents/MacOS/Islet --snapshot dist/snapshots
           dist/Islet.app/Contents/MacOS/Islet --snapshot dist/snapshots/light --light
       - name: Drive the real app
-        run: Tests/Probe/run.sh
+        run: Tests/EndToEnd/run.sh
       - run: ditto -c -k --keepParent dist/Islet.app dist/Islet.zip
       - run: ditto -c -k dist/snapshots dist/snapshots.zip
       # main replaces "preview". Any other branch gets its own, so a change can be tried before it is merged.
@@ -39,7 +35,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag=preview
-          [ "$GITHUB_REF" = refs/heads/main ] || tag="preview-${GITHUB_REF_NAME//\//-}-${{ matrix.os }}"
+          [ "$GITHUB_REF" = refs/heads/main ] || tag="preview-${GITHUB_REF_NAME//\//-}"
           gh release delete "$tag" --yes --cleanup-tag || true
           gh release create "$tag" dist/Islet.zip dist/snapshots.zip --prerelease --target "$GITHUB_SHA" \
             --title "Islet $tag build $GITHUB_RUN_NUMBER" --notes "Built from $GITHUB_SHA. Download Islet.zip."

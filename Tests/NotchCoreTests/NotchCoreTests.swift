@@ -119,6 +119,13 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(Clock.string(3729), "1:02:09")
         XCTAssertEqual(Clock.string(.nan), "0:00")
     }
+
+    func testTimeOfDay() throws {
+        let evening = Date(timeIntervalSince1970: 21 * 3600 + 5 * 60), utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        for (locale, time) in [("en_CA", "9:05"), ("en_US", "9:05"), ("de_DE", "21:05"), ("ko_KR", "9:05")] {
+            XCTAssertEqual(Clock.time(evening, locale: Locale(identifier: locale), timeZone: utc), time, locale)
+        }
+    }
 }
 
 final class ReleaseTests: XCTestCase {

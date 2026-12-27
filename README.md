@@ -4,6 +4,7 @@ A fake notch for Macs that don't have one. It sits at the top centre of the scre
 
 - **Music**: any app the Mac reports as playing (Apple Music, Spotify, browsers and so on), with artwork, scrubbing, controls, synced lyrics and sound waves driven by the real audio.
 - **Lock screen**: the same player, with battery and weather.
+- **Clock**: the time in the closed notch, or beside it while something plays.
 - **Notch pop-ups**: volume, brightness, charging, low battery, headphones, new songs.
 - **Widgets**: calendar, weather, file shelf with AirDrop, timer, keep awake, clipboard history, CPU and memory, camera mirror.
 - **Looks**: Liquid Glass or solid, light or dark. By default it follows the Mac: glass on macOS 26 and later unless Reduce Transparency is on, solid otherwise.
@@ -31,4 +32,4 @@ A copy in the Applications folder checks the `preview` release at launch, after 
 - `Sources/Islet/Views`: SwiftUI.
 - `Islet --snapshot <folder>` draws every state to PNG files.
 
-Now playing, the lock screen and brightness rely on private macOS features, so an update from Apple can break them, and the app can't go on the Mac App Store as it is.
+Now playing, the lock screen, brightness and the full strength of the glass rely on private macOS features, so an update from Apple can break them, and the app can't go on the Mac App Store as it is.

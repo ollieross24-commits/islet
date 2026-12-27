@@ -11,15 +11,15 @@ struct NotchView: View {
         let showsDrop = model.presentation == .live && settings.clockInNotch
         GlassGroup(spacing: ClockDrop.gap) {
             ZStack(alignment: .top) {
-                notch
                 if showsDrop {
                     ClockDrop(height: model.layout.closedHeight - 4)
                         .fixedSize()
                         // Hangs off the notch's right end, whatever its own width is.
                         .frame(width: 0, alignment: .leading)
                         .offset(x: model.layout.size(.live).width / 2 + ClockDrop.gap, y: 2)
-                        .transition(.notch)
+                        .transition(.drop)
                 }
+                notch
             }
         }
         .offset(y: model.isHidden ? -model.layout.size(model.presentation).height - 12 : 0)
@@ -35,9 +35,11 @@ struct NotchView: View {
             .frame(width: size.width, height: size.height, alignment: .top)
             .clipShape(shape)
             .padding(.horizontal, radii.top)
+            .padding(.top, NotchShape.lip)
             .modifier(IslandSurface(NotchShape(top: radii.top, bottom: radii.bottom, includesFlares: true),
                                     shadow: state == .open ? 0.45 : 0))
             .padding(.horizontal, -radii.top)
+            .padding(.top, -NotchShape.lip)
         .overlay {
             if model.isDropTarget {
                 shape.stroke(Ink.muted, style: StrokeStyle(lineWidth: 2, dash: [6, 5])).padding(4)
@@ -86,7 +88,7 @@ struct ClockText: View {
 
     var body: some View {
         TimelineView(.everyMinute) { timeline in
-            let time = timeline.date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+            let time = Clock.time(timeline.date)
             Text(time)
                 .font(.system(size: size.rounded(), weight: .semibold))
                 .foregroundStyle(Ink.primary)
@@ -104,8 +106,8 @@ struct ClockDrop: View {
     let height: CGFloat
 
     var body: some View {
-        ClockText(size: height * 0.72)
-            .padding(.horizontal, height * 0.45)
+        ClockText(size: height * 0.62)
+            .padding(.horizontal, height * 0.4)
             .frame(height: height)
             .modifier(IslandSurface(Capsule()))
     }
@@ -143,7 +145,7 @@ struct LiveView: View {
             } else if let track = music.track {
                 WaveView(isPlaying: track.isPlaying, tint: Color(nsColor: music.tint), isWide: true)
                     // Without the song's name the wave gets the whole notch.
-                    .frame(width: settings.titleInNotch ? 76 : nil, height: height - 6)
+                    .frame(width: settings.titleInNotch ? 60 : nil, height: height - 6)
                     .matchedGeometryEffect(id: "wave", in: namespace)
             }
         }
